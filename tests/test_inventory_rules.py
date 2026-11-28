@@ -10,11 +10,12 @@ HOST = """
 ns = {char = {activeGuide="arathi"}, order={"arathi", "coast"}, guides={}}
 slots, details, flags, entries, objectives, specials, delivered, quotes = {}, {}, {}, {}, {}, {}, {}, {}
 ns.guides.arathi = {steps={{goals={{quest=23, item=102, t="collect", title="La llave"}}},
-    {goals={{quest=67, detourItems={["118"]=1}, t="turnin", title="La tela"}}}}}
+    {goals={{quest=67, detourItems={["900118"]=1}, t="turnin", title="La tela"}}}}}
 ns.guides.coast = {steps={{goals={{quest=11, item=101, t="collect", title="El pedido"}}}}}
 cursor, reads, marketReads = 1, 0, 0
 function ns:GetCurrent() return self.guides[self.char.activeGuide], nil, {cursor=cursor} end
 function ns:IsQuestDelivered(id) return delivered[id] end
+function ns:GetProfessionRank() return 0 end
 function ns:GetInventoryDisplayQuote(_, bag, slot) marketReads=marketReads+1; return quotes[slot] end
 function time() return 10000 end
 function CreateFrame()
@@ -41,7 +42,7 @@ C_Container = {
 C_Item = {GetItemInfo=function(link)
     local id=tonumber(tostring(link):match("item:(%d+)")) or link
     local r=details[id]
-    if r then return r.name, link, r.quality, 1, 1, "", "", 20, "", 135, r.price, r.class, r.sub, r.bind, 0, nil, r.reagent end
+    if r then return r.name, link, r.quality, 1, 1, "", "", 20, r.equip or "", 135, r.price, r.class, r.sub, r.bind, 0, nil, r.reagent end
 end}
 function put(slot,id,price,class,quality,sub)
     local info = {itemID=id, hyperlink="item:"..id, quality=quality or 0, stackCount=3, iconFileID=135,
@@ -58,7 +59,8 @@ class InventoryRuleTests(unittest.TestCase):
         self.lua = LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute(HOST)
         self.g = self.lua.globals()
-        self.lua.execute((ADDON / "InventoryRules.lua").read_text(encoding="utf-8"), "RutaXP", self.g.ns)
+        for module in ("InventoryEquipment.lua", "InventoryCraftingMaterials.lua", "InventorySupplies.lua", "InventoryRules.lua"):
+            self.lua.execute((ADDON / module).read_text(encoding="utf-8"), "RutaXP", self.g.ns)
 
     def test_protection_is_per_character_and_applies_to_all_stacks(self):
         self.lua.execute('put(1,100,7);put(2,100,7);put(102,700,7);ns.Inventory:SetProtected(100,true)')
@@ -71,7 +73,7 @@ class InventoryRuleTests(unittest.TestCase):
         self.assertEqual(self.g.get(2).advice, "sell")
 
     def test_guide_and_journal_protection_survive_advancing_and_leaving_the_chapter(self):
-        self.lua.execute('put(1,101,10);put(2,102,10);put(3,118,10)')
+        self.lua.execute('put(1,101,10);put(2,102,10);put(3,900118,10)')
         self.assertEqual(self.g.get(1).advice, "sell")
         self.assertIn("La llave", self.g.get(2).reason)
         self.assertIn("La tela", self.g.get(3).reason)
@@ -116,7 +118,8 @@ class InventoryRuleTests(unittest.TestCase):
             put(7,6948,0); put(8,308,0); details[308].reagent=true
             put(9,309,0); slots[9].isLocked=true; put(10,310,0,15,0,2)
         """)
-        self.assertTrue(all(self.g.get(i).advice == "review" for i in (1, 2, 3, 4, 5, 6, 8, 9, 10)))
+        self.assertTrue(all(self.g.get(i).advice == "review" for i in (1, 2, 3, 4, 5, 6, 8, 9)))
+        self.assertEqual(self.g.get(10).advice, "keep")  # companion pet
         self.assertEqual(self.g.get(7).advice, "keep")
         self.assertEqual(self.g.get(6).vendorPrice, None)
         self.assertEqual(self.g.marketReads, 0)
@@ -182,13 +185,13 @@ class InventoryRuleTests(unittest.TestCase):
         self.lua.execute('put(1,990,2); put(2,991,0)')
         self.assertEqual((self.g.get(1).advice, self.g.get(2).advice), ("sell", "review"))
         self.lua.execute('quotes[1]={seenAt=9999,unitPrice=80,hasListings=true};quotes[2]={seenAt=9999,hasListings=false}')
-        self.assertEqual((self.g.get(1).advice, self.g.get(2).advice), ("review", "discard"))
+        self.assertEqual((self.g.get(1).advice, self.g.get(2).advice), ("sell", "discard"))
         self.lua.execute('quotes[2].hasListings=true')
         self.assertEqual(self.g.get(2).advice, "review")  # bid only
         self.lua.execute('quotes[2]={seenAt=8100,hasListings=false}')
         self.assertEqual(self.g.get(2).advice, "review")  # stale
         self.lua.execute('quotes[1].reference=true; quotes[2]={reference=true,seenAt=9999,hasListings=false}')
-        self.assertIn("estimado", self.g.get(1).reason)
+        self.assertIn("subasta", self.g.get(1).reason)
         self.assertEqual(self.g.get(2).advice, "review")
         self.lua.execute('slots[2].isBound=true')
         self.assertEqual(self.g.get(2).advice, "discard")
@@ -202,6 +205,39 @@ class InventoryRuleTests(unittest.TestCase):
         labels = self.g.ns.Inventory.adviceLabels
         self.assertEqual([labels[self.g.get(i).advice] for i in range(1, 5)],
                          ["Tener", "Tener", "Vender", "Tirar"])
+
+    def test_whole_bag_and_hover_follow_the_same_personal_advice(self):
+        self.lua.execute("""
+            function UnitClass() return "Clase", token end
+            put(1,3385,30,0,1,1); put(2,50002,150,4,2,4)
+            put(3,50003,0,15,0); slots[3].isBound=true
+            put(4,50004,20,15,1,5); put(101,50005,160,4,2,4)
+            for _, id in ipairs({50002,50005}) do details[id].equip="INVTYPE_CHEST" end
+            entries={{isHeader=false,questID=444,title="Entrega de armaduras"}}
+            objectives[444]={{type="item",objectID=50005,finished=true}}
+        """)
+        inventory = self.g.ns.Inventory
+        for token, expected in (("ROGUE", ["Vender", "Vender", "Tirar", "Tener", "Tener"]),
+                                ("PALADIN", ["Tener", "Tener", "Tirar", "Tener", "Tener"])):
+            with self.subTest(token=token):
+                self.g.token = token
+                rows = list(inventory.ListItems(inventory).values())
+                self.assertEqual([inventory.adviceLabels[row.advice] for row in rows], expected)
+                for row in rows:
+                    hovered = inventory.GetItem(inventory, row.bag, row.slot)
+                    self.assertEqual((row.advice, row.reason), (hovered.advice, hovered.reason))
+
+    def test_market_only_sale_needs_a_tradeable_item_and_a_matching_quote(self):
+        self.lua.execute("""
+            function UnitClass() return "Pícaro", "ROGUE" end
+            put(1,3385,0,0,1,1)
+            quotes[1]={unitPrice=30,reference=true}
+        """)
+        self.assertEqual(self.g.get(1).advice, "sell")
+        self.lua.execute("quotes[1].baseReference=true")
+        self.assertEqual(self.g.get(1).advice, "review")
+        self.lua.execute("quotes[1].baseReference=false;slots[1].isBound=true")
+        self.assertEqual(self.g.get(1).advice, "review")
 
     def test_missing_journal_and_unrecognized_or_secret_item_data_fail_closed(self):
         self.lua.execute("""

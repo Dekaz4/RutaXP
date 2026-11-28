@@ -271,6 +271,8 @@ def verify(archive_path, addons=None):
         if version >= (1, 2, 26) and ("InventoryProviders.lua" not in scripts
                 or "RutaXPMarketData" not in re.split(r"[,\s]+", meta.get("OptionalDeps", ""))):
             raise ValueError("Missing inventory market integration in the personal suite")
+        if version >= (1, 2, 29) and not {"InventoryEquipment.lua", "InventoryCraftingMaterials.lua", "InventorySupplies.lua"} <= set(scripts):
+            raise ValueError("Missing inventory advice module in the personal suite")
         check_launcher(tree.read("Suite.lua"), has_inventory)
         report = {"compiled_lua":len(scripts), "xml":len(graph)-len(scripts), "literal_assets":len(assets),
                   "bindings":check_bindings(tree), "registrations":registrations}

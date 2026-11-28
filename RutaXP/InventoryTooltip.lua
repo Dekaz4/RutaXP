@@ -13,7 +13,7 @@ local function addBagAdvice(tooltip, bag, slot)
     if tooltip:IsForbidden() or not tooltip:IsShown() then return end
     if issecretvalue and (issecretvalue(bag) or issecretvalue(slot)) then return end
     if type(bag) ~= "number" or type(slot) ~= "number" or slot < 1 then return end
-    local lastBag = NUM_TOTAL_BAG_FRAMES or (Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag) or NUM_BAG_SLOTS or 4
+    local lastBag = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_TOTAL_BAG_FRAMES or (Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag) or NUM_BAG_SLOTS or 4
     if bag ~= KEYRING_CONTAINER and (bag < 0 or bag > lastBag) then return end
     local item = ns.Inventory:GetItem(bag, slot)
     if not item then return end

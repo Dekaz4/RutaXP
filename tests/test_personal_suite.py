@@ -16,7 +16,8 @@ class PersonalSuiteVerificationTests(unittest.TestCase):
         self.bundle = Path(tmp.name) / "suite.zip"
         entrypoints = ["Modules/OpenMap/Init.lua", "Modules/ForeverDungeonJournal/Core/Journal.lua",
                        "Core.lua", "Leveling.lua", "QuestEngine.lua", "GuideOriginal.lua",
-                       "InventoryRules.lua", "InventoryProviders.lua", "InventoryMarket.lua", "InventoryScan.lua", "InventoryUI.lua",
+                       "InventoryEquipment.lua", "InventoryCraftingMaterials.lua", "InventorySupplies.lua", "InventoryRules.lua",
+                       "InventoryProviders.lua", "InventoryMarket.lua", "InventoryScan.lua", "InventoryUI.lua",
                        "InventoryTooltip.lua"]
         self.files = dict.fromkeys(entrypoints, "-- bundled source fixture")
         self.files["Suite.lua"] = (ROOT / "RutaXP/Suite.lua").read_text(encoding="utf-8-sig")
@@ -41,7 +42,7 @@ class PersonalSuiteVerificationTests(unittest.TestCase):
 
     def test_uses_packaged_launcher_and_native_registrations(self):
         result = self.check()
-        self.assertEqual(result["compiled_lua"], 13)
+        self.assertEqual(result["compiled_lua"], 16)
         self.assertEqual(set(result["registrations"]), {"Alliance", "Horde"})
         self.assertEqual(sum(result["registrations"].values()), 57)
 

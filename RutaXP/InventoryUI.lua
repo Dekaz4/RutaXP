@@ -139,7 +139,7 @@ local function refresh()
     if not ui.items then
         ui.items = ns.Inventory:ListItems()
         for _, item in ipairs(ui.items) do
-            item.quote = not item.bound and ns:GetInventoryDisplayQuote(item.link or item.itemID, item.bag, item.slot) or nil
+            item.quote = item.quote or (not item.bound and ns:GetInventoryDisplayQuote(item.link or item.itemID, item.bag, item.slot)) or nil
         end
     end
     local by, groupText = choice("groupBy", groups)
@@ -535,7 +535,8 @@ local function bagButton(parent)
 end
 
 for _, event in ipairs({"PLAYER_LOGIN", "ADDON_LOADED", "BAG_OPEN", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "BAG_UPDATE_DELAYED", "BAG_UPDATE",
-    "GET_ITEM_INFO_RECEIVED", "QUEST_LOG_UPDATE", "GLOBAL_MOUSE_DOWN"}) do
+    "GET_ITEM_INFO_RECEIVED", "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "PLAYER_EQUIPMENT_CHANGED",
+    "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED", "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED", "GLOBAL_MOUSE_DOWN"}) do
     pcall(events.RegisterEvent, events, event)
 end
 events:SetScript("OnEvent", function(_, event)
