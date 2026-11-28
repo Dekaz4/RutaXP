@@ -15,7 +15,9 @@ class PersonalSuiteVerificationTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.bundle = Path(tmp.name) / "suite.zip"
         entrypoints = ["Modules/OpenMap/Init.lua", "Modules/ForeverDungeonJournal/Core/Journal.lua",
-                       "Core.lua", "Leveling.lua", "QuestEngine.lua", "GuideOriginal.lua"]
+                       "Core.lua", "Leveling.lua", "QuestEngine.lua", "GuideOriginal.lua",
+                       "InventoryRules.lua", "InventoryMarket.lua", "InventoryScan.lua", "InventoryUI.lua",
+                       "InventoryTooltip.lua"]
         self.files = dict.fromkeys(entrypoints, "-- bundled source fixture")
         self.files["Suite.lua"] = (ROOT / "RutaXP/Suite.lua").read_text(encoding="utf-8-sig")
         self.files["Leveling.lua"] = (ROOT / "RutaXP/Leveling.lua").read_text(encoding="utf8")
@@ -38,9 +40,14 @@ class PersonalSuiteVerificationTests(unittest.TestCase):
 
     def test_uses_packaged_launcher_and_native_registrations(self):
         result = self.check()
-        self.assertEqual(result["compiled_lua"], 7)
+        self.assertEqual(result["compiled_lua"], 12)
         self.assertEqual(set(result["registrations"]), {"Alliance", "Horde"})
         self.assertEqual(sum(result["registrations"].values()), 57)
+
+    def test_rejects_inventory_file_present_but_not_loaded(self):
+        self.files["RutaXP.toc"] = self.files["RutaXP.toc"].replace("\nInventoryMarket.lua", "")
+        with self.assertRaisesRegex(ValueError, "Missing inventory module"):
+            self.check()
 
     def test_rejects_restedxp_code_and_changed_or_missing_original_guides(self):
         rxp = "Modules/RXPGuides/RXPGuides.lua"

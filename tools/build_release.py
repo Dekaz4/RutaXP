@@ -133,7 +133,8 @@ def main():
                     "test_golden_quest_arrow.py", "test_navigation_world_consistency.py", "test_features_session_ui.py",
                     "test_access_navigation.py", "test_duo.py", "test_duo_enhanced.py", "test_duo_journey.py",
                     "test_requirement_migrations.py", "test_talent_trainer_regressions.py", "test_westfall_migration.py",
-                    "test_quest_engine.py", "test_addon.py", "test_local_circuit*.py", "test_circuit_terrain.py"):
+                    "test_quest_engine.py", "test_addon.py", "test_local_circuit*.py", "test_circuit_terrain.py",
+                    "test_inventory*.py"):
         for source in sorted(test_dir.glob(pattern)):
             release_files[source.relative_to(ROOT).as_posix()] = source.read_bytes()
     destination = ROOT / "dist"

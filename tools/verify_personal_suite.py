@@ -132,9 +132,10 @@ def check_native_assets(tree, roots):
     return counts
 
 
-def check_launcher(suite):
+def check_launcher(suite, has_inventory):
     lua = LuaRuntime()
     ns = lua.table()
+    lua.globals().hasInventory = has_inventory
     lua.execute("""
         labels, buttons, actions = {}, {}, {}
         local function noop() end
@@ -167,14 +168,20 @@ def check_launcher(suite):
         assert(select(2, RutaXPModuleContext('OpenMap'))==map)
         ROOT.OpenGuideLibrary = function() actions.guias=true end
         ROOT.Talents = {TogglePanel=function() actions.talentos=true end}
+        ROOT.InventoryUI = {Toggle=function() actions.inventario=true end}
         ROOT:HandleSuiteCommand('')
-        assert(#buttons==4)
+        assert(#buttons == (hasInventory and 5 or 4))
         for _, button in ipairs(buttons) do
             assert(type(button.label)=='string' and not labels[button.label])
             labels[button.label]=true
             button:OnClick()
         end
         assert(actions.mapa and actions.mazmorras and actions.guias and actions.talentos)
+        if hasInventory then
+            assert(actions.inventario)
+            actions.inventario = nil
+            assert(ROOT:HandleSuiteCommand('inventario') and actions.inventario)
+        end
     """)
 
 
@@ -255,9 +262,14 @@ def verify(archive_path, addons=None):
                 if asset.casefold() not in tree.names:
                     raise ValueError(f"Missing literal asset in {path}: {asset}")
                 assets.add(asset.casefold())
-        check_launcher(tree.read("Suite.lua"))
+        registrations = verify_guides(tree, meta.get("Version", ""))
+        has_inventory = tuple(map(int, meta["Version"].split("."))) >= (1, 2, 25)
+        if has_inventory and not {"InventoryRules.lua", "InventoryMarket.lua", "InventoryScan.lua",
+                                  "InventoryUI.lua", "InventoryTooltip.lua"} <= set(scripts):
+            raise ValueError("Missing inventory module in the personal suite")
+        check_launcher(tree.read("Suite.lua"), has_inventory)
         report = {"compiled_lua":len(scripts), "xml":len(graph)-len(scripts), "literal_assets":len(assets),
-                  "bindings":check_bindings(tree), "registrations":verify_guides(tree, meta.get("Version", ""))}
+                  "bindings":check_bindings(tree), "registrations":registrations}
         journey_paths = {n for n in tree.names.values() if n.startswith(suite_journey.PREFIX)}
         if addons is not None:
             if __package__:

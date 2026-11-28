@@ -19,6 +19,7 @@ local entries = {
     {key="mapa", label="Mapa del mundo", icon="INV_Misc_Map_01"},
     {key="mazmorras", label="Diario de mazmorras", icon="INV_Misc_Book_11", module="ForeverDungeonJournal"},
     {key="talentos", label="Guía de talentos", icon="Ability_Marksmanship"},
+    {key="inventario", label="Organizador de inventario", icon="INV_Misc_Bag_08"},
 }
 
 local function open(entry)
@@ -28,6 +29,8 @@ local function open(entry)
     end
     if entry.key == "talentos" then
         ns.Talents.TogglePanel(true)
+    elseif entry.key == "inventario" then
+        ns.InventoryUI:Toggle()
     elseif entry.key == "mapa" then
         if not (WorldMapFrame and WorldMapFrame:IsShown()) then ToggleWorldMap() end
     elseif entry.key == "mazmorras" and ForeverDungeonJournal_Toggle then
@@ -46,7 +49,7 @@ local function showMenu()
         return
     end
     local panel = CreateFrame("Frame", "RutaXPSuiteWindow", UIParent, "BasicFrameTemplateWithInset")
-    panel:SetSize(300, 244)
+    panel:SetSize(300, 48 + #entries * 49)
     panel:SetPoint("CENTER")
     panel:SetFrameStrata("DIALOG")
     panel.TitleText:SetText("RutaXP")

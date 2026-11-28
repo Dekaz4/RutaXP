@@ -1,6 +1,6 @@
 # RutaXP para WoW Forever
 
-RutaXP 1.2.24 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras y la guía de talentos se abren desde el mismo addon.
+RutaXP 1.2.25 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
 
 ## Actualizar
 
@@ -34,10 +34,15 @@ Con el avance automático activado, RutaXP aprovecha objetivos del diario que qu
 | Ver las misiones de mazmorra y retomar una preparación aplazada | Pulsa la llave del minimapa, elige la mazmorra o el ala y revisa sus misiones. **Preparar mazmorra** o **Retomar preparación** dirige la brújula a la siguiente misión. También puedes usar `/rutaxp plan`. |
 | Volver a una mazmorra por libre | `/rutaxp repetir Nombre de la mazmorra` |
 | Ver los talentos y habilidades de tu clase | **N** o `/rutaxp talentos` |
+| Organizar las bolsas y consultar precios de subasta | `/rutaxp inventario` o `/rxbolsas` |
 
 El panel toma los pasos, los requisitos de misión, las opciones de grupo y los tramos de viaje del motor de RutaXP. Si tienes un capítulo guardado, el addon recupera el avance de ese personaje y comprueba su diario. Un personaje nuevo recibe una recomendación por zona, nivel y facción. En modo dúo cada personaje conserva su propio paso, incluso cuando ayuda a su compañero en uno anterior.
 
 Pulsa **M** y abre **Filtros** en la esquina superior derecha del mapa, junto al diario de misiones. Marca **Reparación**, **Tabernero** o los servicios que quieras ver en la zona que consultas, a cualquier distancia. El mapa y el minimapa comparten las casillas. Las entradas de mazmorra respetan la acción configurada en OpenMap. Para una instalación nueva, el clic abre el diario.
+
+Abre tus bolsas y pulsa **Inventario**. Selecciona un objeto y escribe un nombre en **Mi grupo** para crear categorías como «Alquimia» o «Para mi compañero». Puedes filtrar por recomendación y proteger los objetos que quieras guardar con ese personaje. Al seleccionarlos verás por qué la guía recomienda conservarlos, revisarlos, venderlos o tirarlos. La decisión de vender o destruir siempre es tuya. Puedes activar o quitar el consejo que aparece al pasar el ratón por una casilla de la mochila.
+
+En la casa de subastas, pulsa **Valorar bolsas** para consultar los objetos subastables o **Consultar subasta** para actualizar solo el seleccionado. RutaXP muestra la oferta de compra inmediata más barata por unidad y cuánto tiempo ha pasado desde la consulta. Fuera de la casa de subastas puedes consultar esa última observación. El precio del mercader aparece por separado.
 
 Los servicios se dibujan también en la primera apertura del mapa. En pueblos como Kharanos y Theramore, los iconos de distintos servicios se separan y el texto al pasar el ratón identifica a sus proveedores.
 
@@ -59,7 +64,7 @@ Desde la raíz del proyecto y con Python 3.10 o posterior, indica la carpeta de 
 
 ```powershell
 python tools/build_personal_suite.py --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
-python tools/verify_personal_suite.py dist/RutaXP-1.2.24-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
+python tools/verify_personal_suite.py dist/RutaXP-1.2.25-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
 ```
 
 Los créditos y las licencias se encuentran en [NOTICE.md](NOTICE.md) y en `RutaXP/Licenses`.
