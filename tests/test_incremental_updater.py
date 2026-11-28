@@ -36,7 +36,11 @@ public class LauncherTest {
                         DeltaBridge.Run(new [] {args[0], file, "1.2.11", "1.2.12"}, () => false) != 0)
                         throw new Exception("Fixture could not complete the other installation");
                     return File.ReadAllBytes(file);
-                }, () => false, null, launch => { throw new IOException("SUITE " + launch.Arguments); });
+                }, () => false, null, launch => {
+                    if (!launch.Arguments.EndsWith(" --market-only")) throw new IOException("SUITE " + launch.Arguments);
+                    if (File.ReadAllText(launch.FileName) != "trusted market helper") throw new Exception("Wrong helper");
+                    Console.WriteLine("MARKET " + launch.Arguments);
+                }, args[2] == "prices" ? (Func<Stream>)(() => File.OpenRead(Path.Combine(args[1], "embedded.zip"))) : null);
             Console.WriteLine("OK " + r.Version + " changed=" + r.Changed);
             return 0;
         } catch (Exception ex) { Console.WriteLine(ex.Message); return 1; }
@@ -144,6 +148,24 @@ class IncrementalUpdaterTests(unittest.TestCase):
         self.assertEqual((self.addon / "Core.lua").read_bytes(), b"new")
         self.assertEqual((self.addon / "RutaXP.toc").read_bytes(), self.toc.replace(BASE.encode(), NEXT.encode()))
         self.assertEqual(self.update().splitlines(), ["GET latest", f"OK {NEXT} changed=False"])
+
+    def test_delta_and_already_current_refresh_market_with_embedded_verified_helper(self):
+        helper = {"Instalar_Suite_RutaXP.exe": b"trusted market helper"}
+        helper["manifest.sha256"] = seal(helper, NEXT)
+        def bundle():
+            put(self.remote, "embedded.zip", zip_bytes({"RutaXP/" + n: data for n, data in helper.items()}))
+        bundle()
+        for expect_delta in (True, False):
+            out = self.update(mode="prices")
+            self.assertIn(f'MARKET --addons "{self.addons}" --market-only', out)
+            self.assertEqual(self.delta_name in out, expect_delta)
+            self.assertNotIn(self.full_name, out)
+        helper["Instalar_Suite_RutaXP.exe"] = b"tampered"
+        bundle()
+        out = self.update(mode="prices")
+        self.assertNotIn("MARKET --addons", out)
+        self.assertIn("Precios pendientes", out)
+        self.assertIn(f"OK {NEXT} changed=False", out)
 
     def test_same_version_missing_lfg_runs_full(self):
         self.update()

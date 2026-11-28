@@ -1,6 +1,6 @@
 # RutaXP para WoW Forever
 
-RutaXP 1.2.25 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
+RutaXP 1.2.26 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
 
 ## Actualizar
 
@@ -8,7 +8,7 @@ Con WoW cerrado, abre **Instalador_RutaXP.exe** y pulsa **1**. Los instaladores 
 
 En un PC nuevo, termina de instalar WoW Forever en Battle.net. Si el instalador pide una ubicación, selecciona la carpeta `_forever_` de ese PC. La opción 1 prepara `Interface\AddOns` durante la primera instalación.
 
-Desde la versión 1.2.12 del instalador, la opción 1 comprueba primero la versión. Si estás al día, termina sin descargar ningún paquete. Si tu versión tiene una actualización incremental, descarga y escribe solo los archivos modificados. La opción 2 verifica y repara la suite completa. Los ejecutables anteriores pueden descargar el paquete completo para iniciar el constructor actualizado.
+La opción 1 comprueba la versión y aplica los cambios incrementales cuando están disponibles. Desde el instalador 1.2.26 también comprueba los precios de mercado aunque la suite ya esté al día. La opción 2 verifica y repara la instalación completa.
 
 La opción **1** también instala **LFG Forever** de Artefius con su paquete de idioma español. Ambos vienen con el instalador y aparecen por separado en la lista de accesorios de WoW. Entra con tu personaje y escribe **/lfg** para buscar grupo.
 
@@ -42,7 +42,9 @@ Pulsa **M** y abre **Filtros** en la esquina superior derecha del mapa, junto al
 
 Abre tus bolsas y pulsa **Inventario**. Selecciona un objeto y escribe un nombre en **Mi grupo** para crear categorías como «Alquimia» o «Para mi compañero». Puedes filtrar por recomendación y proteger los objetos que quieras guardar con ese personaje. Al seleccionarlos verás por qué la guía recomienda conservarlos, revisarlos, venderlos o tirarlos. La decisión de vender o destruir siempre es tuya. Puedes activar o quitar el consejo que aparece al pasar el ratón por una casilla de la mochila.
 
-En la casa de subastas, pulsa **Valorar bolsas** para consultar los objetos subastables o **Consultar subasta** para actualizar solo el seleccionado. RutaXP muestra la oferta de compra inmediata más barata por unidad y cuánto tiempo ha pasado desde la consulta. Fuera de la casa de subastas puedes consultar esa última observación. El precio del mercader aparece por separado.
+Pasa el ratón sobre un objeto subastable de la mochila para ver **Mercado aprox.** por unidad, la facción y la antigüedad del dato. También puedes abrir el organizador con **Inventario**, a la izquierda de «Mochila combinada». En los reinos de Europa y América, la opción 1 del instalador descarga los precios publicados para las casas de Alianza y Horda. WoW los lee al entrar. Si ya valoraste un objeto en la subasta, RutaXP puede mostrar esa observación más reciente. El precio del mercader figura por separado. [Data by Umbral Market](https://umbralmarket.com/forever)
+
+**Valorar bolsas** sigue disponible en la casa de subastas para quien quiera consultar las ofertas en ese momento. Si falta una cotización, la mochila indica **Sin cotización**. El consejo de descarte solo considera la ausencia de ofertas cuando la ha confirmado una consulta directa reciente.
 
 Los servicios se dibujan también en la primera apertura del mapa. En pueblos como Kharanos y Theramore, los iconos de distintos servicios se separan y el texto al pasar el ratón identifica a sus proveedores.
 
@@ -64,7 +66,7 @@ Desde la raíz del proyecto y con Python 3.10 o posterior, indica la carpeta de 
 
 ```powershell
 python tools/build_personal_suite.py --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
-python tools/verify_personal_suite.py dist/RutaXP-1.2.25-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
+python tools/verify_personal_suite.py dist/RutaXP-1.2.26-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
 ```
 
 Los créditos y las licencias se encuentran en [NOTICE.md](NOTICE.md) y en `RutaXP/Licenses`.

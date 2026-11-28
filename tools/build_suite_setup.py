@@ -23,7 +23,7 @@ NAME = "Instalar_Suite_RutaXP"
 LFG_ARCHIVES = ("tools/vendor/lfg-forever/LFGForever.zip",
                 "tools/vendor/lfg-forever/LFGForeverLanguageSpanish.zip")
 SCRIPTS = ("suite_setup.py", "build_suite_setup.py", "build_personal_suite.py",
-           "suite_lua.py", "suite_map_journal.py", "suite_journey.py", "official_sources.py",
+           "suite_lua.py", "suite_map_journal.py", "suite_journey.py", "official_sources.py", "market_prices.py",
            "release_deltas.py", "Installer.cs", "Updater.cs", "DeltaApply.cs")
 
 

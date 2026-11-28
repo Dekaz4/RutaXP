@@ -263,10 +263,14 @@ def verify(archive_path, addons=None):
                     raise ValueError(f"Missing literal asset in {path}: {asset}")
                 assets.add(asset.casefold())
         registrations = verify_guides(tree, meta.get("Version", ""))
-        has_inventory = tuple(map(int, meta["Version"].split("."))) >= (1, 2, 25)
+        version = tuple(map(int, meta["Version"].split(".")))
+        has_inventory = version >= (1, 2, 25)
         if has_inventory and not {"InventoryRules.lua", "InventoryMarket.lua", "InventoryScan.lua",
                                   "InventoryUI.lua", "InventoryTooltip.lua"} <= set(scripts):
             raise ValueError("Missing inventory module in the personal suite")
+        if version >= (1, 2, 26) and ("InventoryProviders.lua" not in scripts
+                or "RutaXPMarketData" not in re.split(r"[,\s]+", meta.get("OptionalDeps", ""))):
+            raise ValueError("Missing inventory market integration in the personal suite")
         check_launcher(tree.read("Suite.lua"), has_inventory)
         report = {"compiled_lua":len(scripts), "xml":len(graph)-len(scripts), "literal_assets":len(assets),
                   "bindings":check_bindings(tree), "registrations":registrations}

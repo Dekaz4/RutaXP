@@ -117,7 +117,7 @@ local function showDetails(item, marketState)
     d.reason:SetText((ns.Inventory.adviceLabels[item.advice] or "Revisar") .. "  ·  " .. (item.reason or ""))
     local market = item.bound and "Objeto ligado" or ns:GetInventoryMarketText(ref, item.bag, item.slot)
     if not item.bound then
-        local hints = {closed="Actualiza el precio en la casa de subastas.", unavailable="Este cliente no ofrece consultas de precios.",
+        local hints = {unavailable="Consulta directa no disponible.",
             ["unknown-house"]="Vuelve a hablar con el subastador."}
         if hints[marketState] then market = (market or "Sin cotización") .. "  ·  " .. hints[marketState] end
     end
@@ -134,7 +134,7 @@ local function refresh()
     if not ui.items then
         ui.items = ns.Inventory:ListItems()
         for _, item in ipairs(ui.items) do
-            item.quote = not item.bound and ns:GetInventoryMarketQuote(item.link or item.itemID, item.bag, item.slot) or nil
+            item.quote = not item.bound and ns:GetInventoryDisplayQuote(item.link or item.itemID, item.bag, item.slot) or nil
         end
     end
     local by, groupText = choice("groupBy", groups)
@@ -193,7 +193,7 @@ local function refresh()
             row.advice:SetTextColor(unpack(adviceColors[item.advice] or adviceColors.review))
             local price = item.quote and item.quote.unitPrice
             local listings = item.quote and (item.quote.hasListings == false and "Sin ofertas" or "Sin compra directa")
-            row.price:SetText(item.bound and "Ligado" or price and coin(price) or listings or "Sin datos")
+            row.price:SetText(item.bound and "Ligado" or price and ((item.quote.reference and "≈ " or "") .. coin(price)) or listings or "Sin datos")
             local seen = item.quote and item.quote.seenAt
             local age = seen and ns.GetInventoryMarketAge and ns:GetInventoryMarketAge(seen)
             row.age:SetText(age or "")
@@ -282,6 +282,7 @@ local function buildRow(frame, i)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetHyperlink(item.link)
             GameTooltip:AddLine(item.reason or "", .85, .83, .73, true)
+            if not item.bound then GameTooltip:AddLine(ns:GetInventoryMarketText(item.link, item.bag, item.slot), .70, .86, 1, true) end
             GameTooltip:Show()
         end
     end)
@@ -311,6 +312,9 @@ local function createPanel()
     local title = label(f, "GameFontNormalLarge")
     title:SetText("Inventario")
     title:SetPoint("TOPLEFT", 49, -13)
+    local marketCredit = label(f, "GameFontHighlightSmall")
+    marketCredit:SetPoint("TOPRIGHT", -38, -16)
+    marketCredit:SetText("Data by Umbral Market · https://umbralmarket.com/forever")
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -3, -3)
     close:SetScript("OnClick", function() f:Hide() end)
@@ -492,10 +496,44 @@ end
 
 local launchers = {}
 local function bagButton(parent)
-    if not parent or launchers[parent] then return end
-    local b = button(parent, 84, "Inventario", function() ui:Toggle() end)
-    b:SetPoint("BOTTOMRIGHT", parent, "TOPRIGHT", -4, 0)
-    b:SetClampedToScreen(true)
+    local header = parent and parent.TitleContainer
+    if not header or not header.TitleText or launchers[parent] then return end
+    -- Forever positions this container between the portrait and close button.
+    -- Parenting here also puts the launcher above the native title's mouse proxy.
+    local b = button(header, 78, "Inventario", function() ui:Toggle() end)
+    b:SetPoint("LEFT", header, "LEFT", 2, 0)
+    local icon = b:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(14, 14)
+    icon:SetPoint("CENTER")
+    icon:SetTexture("Interface\\Icons\\INV_Misc_Bag_08")
+    local titleShifted = false
+    local function layout()
+        local width = header:GetWidth()
+        if width <= 0 then return end
+        local title = header.TitleText
+        local free = (width - title:GetUnboundedStringWidth()) / 2
+        local compact = free < 84
+        b:SetSize(compact and 18 or 78, 18)
+        b:SetText(compact and "" or "Inventario")
+        icon:SetShown(compact)
+        -- A long localized bag name may use the whole header on a narrow bag.
+        if free < 24 and not titleShifted then
+            title:SetPoint("LEFT", b, "RIGHT", 4, 0)
+            titleShifted = true
+        elseif free >= 24 and titleShifted then
+            title:SetPoint("LEFT", header, "LEFT", 0, 0)
+            titleShifted = false
+        end
+    end
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText("Organizador de inventario")
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", GameTooltip_Hide)
+    header:HookScript("OnSizeChanged", layout)
+    parent:HookScript("OnShow", layout)
+    layout()
     launchers[parent] = b
 end
 

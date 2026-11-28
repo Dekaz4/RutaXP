@@ -16,7 +16,7 @@ class PersonalSuiteVerificationTests(unittest.TestCase):
         self.bundle = Path(tmp.name) / "suite.zip"
         entrypoints = ["Modules/OpenMap/Init.lua", "Modules/ForeverDungeonJournal/Core/Journal.lua",
                        "Core.lua", "Leveling.lua", "QuestEngine.lua", "GuideOriginal.lua",
-                       "InventoryRules.lua", "InventoryMarket.lua", "InventoryScan.lua", "InventoryUI.lua",
+                       "InventoryRules.lua", "InventoryProviders.lua", "InventoryMarket.lua", "InventoryScan.lua", "InventoryUI.lua",
                        "InventoryTooltip.lua"]
         self.files = dict.fromkeys(entrypoints, "-- bundled source fixture")
         self.files["Suite.lua"] = (ROOT / "RutaXP/Suite.lua").read_text(encoding="utf-8-sig")
@@ -25,6 +25,7 @@ class PersonalSuiteVerificationTests(unittest.TestCase):
                                  if line.startswith("## Version:"))
         meta = [
             self.version_line,
+            "## OptionalDeps: RutaXPMarketData",
             "## SavedVariables: OpenMapDB, ForeverDungeonJournalDB, RutaXPDB",
             "## SavedVariablesPerCharacter: OpenMapCharDB, ForeverDungeonJournalCharacterDB, RutaXPCharDB",
             "## X-OpenMap-Version: 0.8", "## X-ForeverDungeonJournal-Version: 2.1", "## X-RutaXP-Guide-Version: 0.7.36",
@@ -40,7 +41,7 @@ class PersonalSuiteVerificationTests(unittest.TestCase):
 
     def test_uses_packaged_launcher_and_native_registrations(self):
         result = self.check()
-        self.assertEqual(result["compiled_lua"], 12)
+        self.assertEqual(result["compiled_lua"], 13)
         self.assertEqual(set(result["registrations"]), {"Alliance", "Horde"})
         self.assertEqual(sum(result["registrations"].values()), 57)
 

@@ -1,4 +1,4 @@
-RUTAXP 1.2.25 PARA WOW FOREVER
+RUTAXP 1.2.26 PARA WOW FOREVER
 
 1. Cierra WoW y abre tu Instalador_RutaXP.exe de siempre.
 2. Pulsa 1. En un PC nuevo, termina primero la instalación de WoW Forever en Battle.net. Si se te pide una ubicación, elige la carpeta _forever_ de ese PC. El instalador prepara Interface\AddOns.
@@ -8,13 +8,13 @@ RUTAXP 1.2.25 PARA WOW FOREVER
 6. Haz clic izquierdo en la flecha para cambiar su diseño y tamaño o para ocultar el texto y la distancia. Arrástrala para moverla. Al ir a pie señala un punto a media distancia en el sendero. Al acercarte al giro, indica hacia qué lado ir y cuántos metros faltan. Tras el último giro muestra la distancia hasta el destino.
 7. Escribe /lfg para buscar grupo. La opción 1 instala LFG Forever de Artefius y su traducción al español.
 8. Con el avance automático activado, el panel indica cuándo puedes terminar objetivos del diario o entregar misiones de camino. «Seguir el paso» pospone esa parada.
-9. En las bolsas, pulsa Inventario o escribe /rutaxp inventario. Puedes crear grupos, proteger objetos y ver qué necesita tu guía. En la casa de subastas, Valorar bolsas consulta precios por unidad. Al salir conserva el último precio y su antigüedad.
+9. Abre las bolsas y pasa el ratón sobre un objeto subastable. «Mercado aprox.» muestra el precio por unidad de tu mercado y la antigüedad del dato. Pulsa Inventario, junto al icono de la mochila, para organizar tus bolsas. Data by Umbral Market · https://umbralmarket.com/forever
 
 En M → Filtros, marca «Solo mi zona» para ver los puntos de interés de la zona en la que está tu personaje.
 
 Los instaladores a partir de la versión 1.0.2 reciben el constructor actualizado al pulsar 1. Para las versiones anteriores, sustituye una vez Instalador_RutaXP.exe por https://github.com/Dekaz4/RutaXP/releases/latest/download/Instalador_RutaXP.exe.
 
-Desde la versión 1.2.12 del instalador, la opción 1 comprueba primero la versión. Si estás al día, termina sin descargar ningún paquete. Si tu versión tiene una actualización incremental, descarga y escribe solo los archivos modificados. La opción 2 verifica y repara la suite completa. Los ejecutables anteriores pueden descargar el paquete completo para iniciar el constructor actualizado.
+La opción 1 comprueba la versión y aplica los cambios incrementales cuando están disponibles. El instalador 1.2.26 también comprueba los precios de mercado aunque la suite esté al día. Para renovar los precios con el juego cerrado, vuelve a usar la opción 1 de este instalador. La opción 2 verifica y repara la suite completa.
 
 Si tienes Descargas en otra unidad, el instalador usa la ubicación de tu cuenta de Windows y busca en las carpetas de descarga configuradas en Chrome, Edge, Brave y Firefox.
 

@@ -210,18 +210,19 @@ local function advise(row, log, refs, cursor)
     end
     if greyJunk and row.isLocked == false and row.hasLoot == false and row.isReadable == false
         and row.questItem == false and log.readable then
-        local quote = row.bound ~= true and ns.GetInventoryMarketQuote
-            and ns:GetInventoryMarketQuote(row.link or row.itemID, row.bag, row.slot)
+        local quote = row.bound ~= true and ns.GetInventoryDisplayQuote
+            and ns:GetInventoryDisplayQuote(row.link or row.itemID, row.bag, row.slot)
         local age = quote and quote.seenAt and type(time) == "function" and time() - quote.seenAt
         local recent = age and age >= 0 and age < 1800
         if quote and quote.unitPrice and quote.unitPrice > row.vendorPrice then
+            if quote.reference then return "review", "Su valor de mercado estimado supera lo que paga el mercader." end
             return "review", "La última compra directa en subasta supera el precio del mercader."
         end
         if recent and quote.hasListings and not quote.unitPrice then
             return "review", "Hay pujas en subasta, aunque no se ofrece compra directa."
         end
         if row.vendorPrice > 0 then return "sell", "Es gris y el mercader paga por él." end
-        if row.bound ~= true and not (recent and quote.hasListings == false) then
+        if row.bound ~= true and not (recent and not quote.reference and quote.hasListings == false) then
             return "review", "El mercader no paga por él. Comprueba su precio de subasta antes de tirarlo."
         end
         return "discard", "Gris sin uso conocido ni precio de mercader. Puedes tirarlo si necesitas espacio."

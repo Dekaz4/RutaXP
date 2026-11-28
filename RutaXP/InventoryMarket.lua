@@ -120,11 +120,9 @@ function ns:GetInventoryMarketKey(value, bag, slot)
     if key then return keyID(key) end
 end
 
-function ns:GetInventoryMarketQuote(value, bag, slot)
-    local quotes = records(realmScope(), currentHouse())
+local function localQuote(faction, key, value, bag, slot)
+    local quotes = records(realmScope(), faction)
     if not quotes then return nil end
-    value, bag, slot = arguments(value, bag, slot)
-    local key = bagKey(value, bag, slot)
     local id = key and keyID(key)
     if not id and quotes.links then
         local requested = itemString(value)
@@ -134,6 +132,71 @@ function ns:GetInventoryMarketQuote(value, bag, slot)
     end
     local quote = quotes[id]
     if type(quote) == "table" and type(quote.seenAt) == "number" then return quote end
+end
+
+-- The manual scanner needs the timestamp of an actual search at this house.
+function ns:GetInventoryMarketQuote(value, bag, slot)
+    value, bag, slot = arguments(value, bag, slot)
+    return localQuote(currentHouse(), bagKey(value, bag, slot), value, bag, slot)
+end
+
+local function bonusKey(link)
+    local encoded = itemString(link)
+    if not encoded then return nil end
+    local index, count, bonuses = 0, nil, {}
+    for field in (encoded:sub(6) .. ":"):gmatch("([^:]*):") do
+        index = index + 1
+        if index == 13 then
+            count = tonumber(field)
+            if not count or count <= 0 or count > 64 then return nil end
+        elseif count then
+            if not field:match("^[1-9]%d*$") then return nil end
+            bonuses[#bonuses+1] = field
+            if #bonuses == count then return table.concat(bonuses, ",") end
+        end
+    end
+end
+
+local function publishedQuote(value, key, faction)
+    if not (RutaXPMarketData and ns.GetInventoryForeverMarket and houseNames[faction]) then return end
+    local region, ruleset = ns:GetInventoryForeverMarket()
+    if not region then return end
+    local snapshot = RutaXPMarketData[table.concat({region, ruleset, faction:lower()}, ":")]
+    local id = itemID(value)
+    if not (id and snapshot and type(snapshot.ts) == "number" and snapshot.ts > 0
+        and snapshot.ts <= now() + 300 and type(snapshot.prices) == "table") then return end
+    if key and (key.battlePetSpeciesID or 0) ~= 0 then return end
+    local bonus = bonusKey(value)
+    local variants = bonus and snapshot.variants and snapshot.variants[id]
+    local price = variants and variants[bonus]
+    local baseReference = false
+    if not price then
+        price = snapshot.prices[id]
+        baseReference = bonus ~= nil or not ns:IsInventoryBaseMarketItem(value, key)
+    end
+    if type(price) ~= "number" or price <= 0 then return end
+    return {unitPrice=price, seenAt=snapshot.ts, house=faction, source="Umbral Market",
+        reference=true, baseReference=baseReference}
+end
+
+function ns:GetInventoryDisplayQuote(value, bag, slot)
+    value, bag, slot = arguments(value, bag, slot)
+    if bag ~= nil and type(value) == "string" and itemString(slotLink(bag, slot)) ~= itemString(value) then return end
+    local faction
+    if auctionOpen then faction = currentHouse()
+    elseif UnitFactionGroup then faction = UnitFactionGroup("player") end
+    if not houseNames[faction] then return end
+    local key = bagKey(value, bag, slot)
+    local observed = localQuote(faction, key, value, bag, slot)
+    local quote = publishedQuote(value, key, faction)
+    if not quote and self.GetInventoryProviderQuote then
+        quote = self:GetInventoryProviderQuote(value, key, faction)
+    end
+    if not quote and not auctionOpen and currentHouse() ~= faction then
+        return localQuote(currentHouse(), key, value, bag, slot) or observed
+    end
+    if observed and (not quote or not quote.seenAt or observed.seenAt >= quote.seenAt) then return observed end
+    return quote
 end
 
 local function money(copper)
@@ -155,9 +218,18 @@ function ns:GetInventoryMarketText(value, bag, slot)
     local key = (pending or lastError) and bagKey(value, bag, slot)
     local id = key and keyID(key)
     if pending and pending.id == id then return "Consultando subasta…" end
-    local quote = self:GetInventoryMarketQuote(value, bag, slot)
+    local quote = self:GetInventoryDisplayQuote(value, bag, slot)
     local errorText = auctionOpen and lastError and lastError.id == id and lastError.text
     if not quote then return errorText or "Subasta · Sin cotización" end
+    if quote.reference then
+        local age = self:GetInventoryMarketAge(quote.seenAt)
+        if not age and quote.ageDays then age = quote.ageDays == 0 and "hoy" or ("hace " .. quote.ageDays .. " d") end
+        local label = quote.baseReference and "Mercado aprox. (objeto base)" or "Mercado aprox."
+        local source = quote.credit or quote.source
+        if quote.snapshot then source = source .. " (copia incluida)" end
+        return table.concat({label, money(quote.unitPrice) .. "/ud.", houseNames[quote.house],
+            age or "fecha desconocida", source}, " · ")
+    end
     local price = quote.unitPrice and money(quote.unitPrice) .. "/ud." or
         (quote.hasListings == false and "Sin ofertas" or "Sin compra inmediata")
     local result = "Subasta · " .. price .. " · " .. (houseNames[quote.house] or "") .. " · " .. self:GetInventoryMarketAge(quote.seenAt)

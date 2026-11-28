@@ -17,8 +17,15 @@ class InventoryUITests(unittest.TestCase):
                 methods[key] = function() end
             end
             methods.IsVisible = methods.IsShown
+            function methods:GetUnboundedStringWidth() return self.textWidth or 0 end
             ContainerFrame1 = CreateFrame("Frame", "ContainerFrame1", UIParent)
             ContainerFrameCombinedBags = CreateFrame("Frame", "ContainerFrameCombinedBags", UIParent)
+            for _, bag in ipairs({ContainerFrame1, ContainerFrameCombinedBags}) do
+                bag.TitleContainer = CreateFrame("Frame", nil, bag)
+                bag.TitleContainer.TitleText = bag.TitleContainer:CreateFontString()
+                bag.TitleContainer:SetSize(bag == ContainerFrame1 and 119 or 371, 20)
+                bag.TitleContainer.TitleText.textWidth = bag == ContainerFrame1 and 43 or 102
+            end
             SlashCmdList, inventory, quotes = {}, {}, {}
             reads, lookups, sorts = 0, 0, 0
             ns.Inventory = {categoryLabels={quest="Misión", misc="Otros"}, adviceLabels={keep="Conservar", review="Revisar"}}
@@ -28,7 +35,7 @@ class InventoryUITests(unittest.TestCase):
                     if item.itemID == id then item.isProtected=value end
                 end
             end
-            function ns:GetInventoryMarketQuote(link) return quotes[link] end
+            function ns:GetInventoryDisplayQuote(link) return quotes[link] end
             function ns:GetInventoryMarketText(link) return quotes[link] and "Hace un día" or "Sin cotización" end
             function ns:IsInventoryAuctionOpen() return auction end
             function ns:GetInventoryMarketScanState() return busy and "busy" or auction and "ready" or "closed" end
@@ -54,13 +61,38 @@ class InventoryUITests(unittest.TestCase):
         self.run_lua((ADDON / "InventoryUI.lua").read_text(encoding="utf-8-sig"), "RutaXP", self.lua.globals().ns)
         self.run_lua("""
             login()
-            local firstButton
-            for _, frame in ipairs(frames) do
-                if frame.parent == ContainerFrameCombinedBags and frame.kind == "Button" then firstButton=frame end
+            function launcher(bag)
+                local found
+                for _, frame in ipairs(frames) do
+                    if frame.parent == bag.TitleContainer and frame.kind == "Button" then
+                        assert(not found, "duplicate bag button")
+                        found = frame
+                    end
+                end
+                return found
             end
+            local firstButton = launcher(ContainerFrameCombinedBags)
             assert(firstButton and reads==0)
             leftClick(firstButton)
             ui=ns.InventoryUI
+        """)
+
+    def test_combined_and_separate_headers_keep_native_title_controls_accessible(self):
+        self.run_lua("""
+            update("BAG_OPEN"); update("PLAYER_REGEN_ENABLED")
+            local bag, small = ContainerFrameCombinedBags, ContainerFrame1
+            local button, compact = launcher(bag), launcher(small)
+            assert(button:GetText()=="Inventario" and button:GetHeight() <= bag.TitleContainer:GetHeight())
+            assert(button.point[1]=="LEFT" and button.point[2]==bag.TitleContainer and button.point[3]=="LEFT")
+            assert(button.point[4] + button:GetWidth() < (bag.TitleContainer:GetWidth()-102)/2)
+            assert(compact:GetWidth()==18 and compact:GetText()=="")
+            compact.scripts.OnEnter(compact); assert(GameTooltip.lines[1]=="Organizador de inventario")
+            leftClick(compact); assert(not ui.frame:IsShown()); leftClick(button); assert(ui.frame:IsShown())
+            local title = bag.TitleContainer.TitleText
+            bag.TitleContainer:SetWidth(136); bag.TitleContainer.scripts.OnSizeChanged()
+            assert(button:GetWidth()==18 and title.point[2]==button and title.point[3]=="RIGHT")
+            bag.TitleContainer:SetWidth(371); bag.TitleContainer.scripts.OnSizeChanged()
+            assert(button:GetText()=="Inventario" and title.point[2]==bag.TitleContainer)
         """)
 
     def test_filter_groups_and_paging_persist_without_moving_items(self):
@@ -82,7 +114,7 @@ class InventoryUITests(unittest.TestCase):
     def test_market_detail_protection_and_slot_replacement(self):
         self.run_lua("""
             leftClick(ui.rows[2]); assert(not ui.detail.lookup:IsEnabled())
-            assert(ui.detail.market:GetText():find("casa de subastas") and lookups==0)
+            assert(ui.detail.market:GetText()==ns:GetInventoryMarketText(ui.current.link) and lookups==0)
             auction=true; ns:RefreshInventoryMarket(); update("AUCTION_HOUSE_SHOW")
             assert(ui.detail.lookup:IsEnabled()); leftClick(ui.detail.lookup); assert(lookups==1)
             leftClick(ui.scan); assert(ui.scan:GetText()=="Cancelar 0/4" and not ui.detail.lookup:IsEnabled())

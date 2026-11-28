@@ -153,11 +153,15 @@ namespace RutaXPUpdater
             if (!entries.TryGetValue(name, out entry) || entry.Length > limit)
                 throw new IOException("Falta un archivo del paquete incremental o supera el limite: " + name);
             entries.Remove(name);
+            return ReadEntry(entry);
+        }
+        static byte[] ReadEntry(ZipArchiveEntry entry)
+        {
             using (Stream input = entry.Open())
             using (BinaryReader reader = new BinaryReader(input))
             {
                 byte[] data = reader.ReadBytes(checked((int)entry.Length));
-                if (data.LongLength != entry.Length || input.ReadByte() != -1) throw new IOException("Longitud incorrecta: " + name);
+                if (data.LongLength != entry.Length || input.ReadByte() != -1) throw new IOException("Longitud incorrecta: " + entry.FullName);
                 return data;
             }
         }
@@ -348,6 +352,50 @@ namespace RutaXPUpdater
                 || !Regex.IsMatch(Path.GetFileName(path), @"^RutaXP-update\.[a-f0-9]{32}$")) throw new IOException("Carpeta temporal no valida.");
             if (Directory.Exists(path)) { InstallerCore.Files(path); Directory.Delete(path, true); }
         }
+        static ProcessStartInfo SuiteCommand(string executable, string addons, string options)
+        {
+            return new ProcessStartInfo(executable, "--addons \"" + addons + "\"" + options)
+                { WorkingDirectory = Path.GetDirectoryName(executable), UseShellExecute = false, CreateNoWindow = true,
+                  RedirectStandardError = true, RedirectStandardOutput = true };
+        }
+        // The verified installer for a full update lives in a temporary extraction.
+        // On a fast update only use the helper shipped inside this launcher.
+        static UpdateResult RefreshBundledMarket(UpdateResult result, string addons, Func<Stream> openBundled,
+            Action<ProcessStartInfo> suiteSetup)
+        {
+            if (openBundled == null) return result;
+            const string name = "Instalar_Suite_RutaXP.exe";
+            try
+            {
+                using (Stream payload = openBundled())
+                using (var zip = new ZipArchive(payload, ZipArchiveMode.Read))
+                {
+                    var installer = zip.GetEntry("RutaXP/" + name);
+                    var manifest = zip.GetEntry("RutaXP/manifest.sha256");
+                    if (installer == null || installer.Length <= 0 || installer.Length > MaxEntryBytes
+                        || manifest == null || manifest.Length > 1024 * 1024)
+                        throw new InvalidDataException("Faltan archivos del instalador incluido.");
+                    byte[] data = ReadEntry(installer);
+                    var expected = Regex.Matches(StrictUtf8.GetString(ReadEntry(manifest)),
+                        @"(?m)^([a-f0-9]{64})  Instalar_Suite_RutaXP\.exe\r?$");
+                    if (expected.Count != 1 || Hash(data) != expected[0].Groups[1].Value)
+                        throw new InvalidDataException("El SHA256 del sincronizador no coincide.");
+                    string temp = Temporary();
+                    try
+                    {
+                        string helper = Path.Combine(temp, name);
+                        File.WriteAllBytes(helper, data);
+                        suiteSetup(SuiteCommand(helper, addons, " --market-only"));
+                    }
+                    finally { RemoveTemporary(temp); }
+                }
+            }
+            catch (Exception problem)
+            {
+                Console.WriteLine("Precios pendientes de actualizar. Puedes reintentar con la opcion 1. " + problem.Message);
+            }
+            return result;
+        }
         public static void PreparePackage(byte[] archive, string sums, ReleaseInfo release, string destination)
         {
             VerifyArchiveHash(archive, sums, release.ArchiveName);
@@ -425,7 +473,8 @@ namespace RutaXPUpdater
             }
             bool eligibleSuite = suiteSetup != null && !repair && !fullRequired && installed != null && CompleteSuite(addons, installed);
             if (eligibleSuite && installed == release.Version)
-                return new UpdateResult { Version = installed, Target = target, LatestVerified = true };
+                return RefreshBundledMarket(new UpdateResult { Version = installed, Target = target, LatestVerified = true },
+                    addons, openBundled, suiteSetup);
             string sums = Encoding.UTF8.GetString(Download(fetch, release.ChecksumsUrl, 1024 * 1024));
             DeltaAsset delta;
             if (eligibleSuite && release.Deltas.TryGetValue(installed, out delta))
@@ -437,7 +486,7 @@ namespace RutaXPUpdater
                 {
                     UpdateResult patched = ApplyDelta(addons, patch, installed, release.Version, guard);
                     patched.LatestVerified = true;
-                    return patched;
+                    return RefreshBundledMarket(patched, addons, openBundled, suiteSetup);
                 }
                 catch (IncrementalBaseMismatchException)
                 {
@@ -446,7 +495,8 @@ namespace RutaXPUpdater
                     {
                         IncrementalInstall.Recover(gameRoot, delegate { RequireClosed(running); });
                         if (ReadInstalledVersion(addons) == release.Version && CompleteSuite(addons, release.Version))
-                            return new UpdateResult { Version = release.Version, Target = target, LatestVerified = true };
+                            return RefreshBundledMarket(new UpdateResult { Version = release.Version, Target = target, LatestVerified = true },
+                                addons, openBundled, suiteSetup);
                     }
                     catch (IncrementalBaseMismatchException) { /* The full constructor owns the pending transaction. */ }
                     fullRequired = true;
@@ -535,11 +585,8 @@ namespace RutaXPUpdater
                 string executable = Path.Combine(verified, "Instalar_Suite_RutaXP.exe");
                 InstallerCore.RejectLinks(executable);
                 if (!File.Exists(executable)) throw new IOException("El paquete no contiene el instalador de la suite.");
-                var helper = new ProcessStartInfo(executable, "--addons \"" + addons + "\"" + (forceFull ? " --full" : ""))
-                    { WorkingDirectory = verified, UseShellExecute = false, CreateNoWindow = true,
-                      RedirectStandardError = true, RedirectStandardOutput = true };
                 guardedActivation();
-                suiteSetup(helper);
+                suiteSetup(SuiteCommand(executable, addons, forceFull ? " --full" : ""));
                 if (ReadInstalledVersion(addons) != version || !InstallerCore.IsEmbeddedSuite(target) || !HasJourneyPresentation(target)
                     || !Directory.Exists(Path.Combine(target, "Modules", "OpenMap"))
                     || !Directory.Exists(Path.Combine(target, "Modules", "ForeverDungeonJournal"))
@@ -763,7 +810,8 @@ namespace RutaXPUpdater
         }
         static void InstallSuite(ProcessStartInfo helper)
         {
-            Console.WriteLine("Abriendo el instalador de la suite...");
+            if (!helper.Arguments.EndsWith(" --market-only", StringComparison.Ordinal))
+                Console.WriteLine("Abriendo el instalador de la suite...");
             helper.StandardOutputEncoding = Encoding.UTF8;
             helper.StandardErrorEncoding = Encoding.UTF8;
             helper.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";

@@ -15,7 +15,7 @@ ns.guides.coast = {steps={{goals={{quest=11, item=101, t="collect", title="El pe
 cursor, reads, marketReads = 1, 0, 0
 function ns:GetCurrent() return self.guides[self.char.activeGuide], nil, {cursor=cursor} end
 function ns:IsQuestDelivered(id) return delivered[id] end
-function ns:GetInventoryMarketQuote(_, bag, slot) marketReads=marketReads+1; return quotes[slot] end
+function ns:GetInventoryDisplayQuote(_, bag, slot) marketReads=marketReads+1; return quotes[slot] end
 function time() return 10000 end
 function CreateFrame()
     local f = {}
@@ -131,6 +131,9 @@ class InventoryRuleTests(unittest.TestCase):
         self.assertEqual(self.g.get(2).advice, "review")  # bid only
         self.lua.execute('quotes[2]={seenAt=8100,hasListings=false}')
         self.assertEqual(self.g.get(2).advice, "review")  # stale
+        self.lua.execute('quotes[1].reference=true; quotes[2]={reference=true,seenAt=9999,hasListings=false}')
+        self.assertIn("estimado", self.g.get(1).reason)
+        self.assertEqual(self.g.get(2).advice, "review")
         self.lua.execute('slots[2].isBound=true')
         self.assertEqual(self.g.get(2).advice, "discard")
         self.assertEqual(self.g.reads, 1)

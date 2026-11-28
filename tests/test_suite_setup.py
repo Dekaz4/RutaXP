@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -23,6 +24,10 @@ class PortableSuiteSetupTests(unittest.TestCase):
         self.client = self.work / "World of Warcraft/_forever_"
         self.addons = self.client / "Interface/AddOns"
         self.addons.mkdir(parents=True)
+        sync = patch.object(suite_setup.market_prices, "sync_market_prices",
+                            return_value=SimpleNamespace(updated=2, cached=0, errors={}, busy=False))
+        self.sync_prices = sync.start()
+        self.addCleanup(sync.stop)
 
     def test_detects_existing_game_targets_and_saved_client(self):
         for candidate in (self.addons, self.client, self.client.parent):
@@ -130,6 +135,7 @@ class PortableSuiteSetupTests(unittest.TestCase):
             self.assertEqual(compose.call_args.args[1], inputs)
             activate.assert_not_called()
             acquire.assert_not_called()
+            self.sync_prices.assert_not_called()
             with self.assertRaises(ValueError):
                 suite_setup.compose_bundle(self.client, self.addons / "unsafe.zip", self.work)
 
@@ -169,7 +175,8 @@ class PortableSuiteSetupTests(unittest.TestCase):
         with patch.object(suite_setup.official_sources, "acquire", side_effect=download), \
                 patch.object(suite_setup.composer, "prepare_directory", side_effect=prepare), \
                 patch.object(suite_setup, "activate", side_effect=install):
-            self.assertEqual(suite_setup.run(self.client, cache, report=report), "installed")
+            self.assertTrue(suite_setup.run(self.client, cache, report=report).startswith("installed\n"))
+            self.sync_prices.assert_called_once_with(self.addons)
             self.assertCountEqual(requested, expected)
             requested.clear()
             (self.addons / "OpenMap").mkdir()
@@ -182,8 +189,29 @@ class PortableSuiteSetupTests(unittest.TestCase):
             (prior / "ForeverDungeonJournal.toc").write_text("## Version: 2.1.2\n")
             (tx / "plan.json").write_text(json.dumps({"rows": [{"dest": "Interface/AddOns/ForeverDungeonJournal"}]}))
             (tx / "committed").touch()
-            self.assertEqual(suite_setup.run(self.client, cache, report=report), "installed")
+            self.assertTrue(suite_setup.run(self.client, cache, report=report).startswith("installed\n"))
             self.assertEqual(requested, ["Journey"])
+
+    def test_market_only_refreshes_selected_client_without_composing_or_installing(self):
+        out = io.StringIO()
+        with patch.object(suite_setup, "install_suite") as install, redirect_stdout(out):
+            self.assertEqual(suite_setup.main(["--market-only", "--addons", str(self.addons)]), 0)
+        self.sync_prices.assert_called_once_with(self.addons)
+        install.assert_not_called()
+        self.assertIn("2", out.getvalue())
+
+    def test_market_network_or_disk_failure_does_not_undo_current_suite(self):
+        with patch.object(suite_setup, "update_existing", return_value="Ya está al día"), \
+                patch.object(suite_setup, "activate") as activate:
+            self.sync_prices.side_effect = OSError("Sin conexión")
+            result = suite_setup.run(self.client, self.work, report=lambda _: None)
+            self.assertIn("Ya está al día", result)
+            self.assertIn("Precios pendientes", result)
+            self.sync_prices.assert_called_once_with(self.addons)
+            activate.assert_not_called()
+            self.sync_prices.side_effect = None
+            self.sync_prices.return_value = SimpleNamespace(updated=0, cached=1, errors={"eu": "Temporal"}, busy=False)
+            self.assertIn("caché: 1", suite_setup.run(self.client, self.work, report=lambda _: None))
 
     def test_pinned_selection_checks_versions_in_older_native_and_embedded_backups(self):
         versions = {"OpenMap": "v0.8.11", "ForeverDungeonJournal": "2.1.2", "Journey": "4.00.13"}
@@ -316,7 +344,7 @@ class PortableSuiteSetupTests(unittest.TestCase):
         with patch.object(suite_setup, "resources", return_value=template.parent), \
                 patch.object(suite_setup.composer, "compose", side_effect=AssertionError("unexpected ZIP")), \
                 patch.object(suite_setup, "activate", side_effect=verify_prepared):
-            self.assertEqual(suite_setup.run(self.client, self.work, report=lambda _: None), "installed")
+            self.assertTrue(suite_setup.run(self.client, self.work, report=lambda _: None).startswith("installed\n"))
         self.assertFalse(captured[0].parent.exists())
         with ZipFile(output) as archive:
             self.assertNotIn("RutaXP/Modules/RXPGuides/unwanted.lua", archive.namelist())

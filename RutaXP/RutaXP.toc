@@ -1,8 +1,9 @@
 ## Interface: 16001
 ## Title: RutaXP
-## Notes: Guías de RutaXP 0.7.36, mapa, diario de mazmorras, talentos e inventario para WoW Forever.
+## Notes: Guías, mapa, mazmorras, talentos e inventario para WoW Forever. Data by Umbral Market · https://umbralmarket.com/forever
 ## Author: Diego
-## Version: 1.2.25
+## Version: 1.2.26
+## OptionalDeps: RutaXPMarketData
 ## Category: Quests
 ## Category-esES: Misiones
 ## IconTexture: Interface\Icons\INV_Misc_Map_01
@@ -85,6 +86,7 @@ WorldMapQuestTracking.lua
 WorldMapAreaPins.lua
 WorldMapNative.lua
 InventoryRules.lua
+InventoryProviders.lua
 InventoryMarket.lua
 InventoryScan.lua
 InventoryUI.lua

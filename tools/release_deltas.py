@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 VERSION = re.compile(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\Z")
 CATALOG = Path("tools/delta_bases")
 RECIPE_FILES = ("tools/build_personal_suite.py", "tools/suite_journey.py", "tools/suite_lua.py",
-                "tools/suite_map_journal.py", "tools/vendor/lfg-forever/LFGForever.zip",
+                "tools/suite_map_journal.py", "tools/market_prices.py", "tools/vendor/lfg-forever/LFGForever.zip",
                 "tools/vendor/lfg-forever/LFGForeverLanguageSpanish.zip")
 
 

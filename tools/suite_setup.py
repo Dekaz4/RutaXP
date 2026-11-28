@@ -19,6 +19,7 @@ if __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_personal_suite as composer
 import official_sources
+import market_prices
 import release_deltas
 from zipfile import ZipFile
 
@@ -329,6 +330,27 @@ def run(client, cache, output=None, restore=False, archive=None, compose_only=Fa
         destination = output or (Path.cwd() / "RutaXP-personal.zip")
         compose_bundle(client, destination, cache)
         return f"Paquete preparado en {destination.resolve()}" if compose_only else activate(client, destination)
+    installed = install_suite(client, cache, report, full)
+    return f"{installed}\n{refresh_market(client, report)}"
+
+
+def refresh_market(client, report):
+    report("Consultando precios aproximados de la subasta en Umbral…")
+    try:
+        result = market_prices.sync_market_prices(client / "Interface/AddOns")
+    except (OSError, RuntimeError, ValueError) as exc:
+        return f"Precios pendientes de actualizar. Puedes reintentar con la opción 1. {exc}"
+    if result.busy:
+        return "Otra sincronización de precios ya está en curso."
+    if result.errors:
+        summary = (f"Subastas actualizadas: {result.updated}. En caché: {result.cached}."
+                   if result.updated or result.cached else "Precios pendientes de actualizar.")
+        return summary + " Puedes reintentar con la opción 1. " + "; ".join(
+            f"{key}: {reason}" for key, reason in result.errors.items())
+    return f"Precios de mercado disponibles. Subastas actualizadas: {result.updated}. En caché: {result.cached}."
+
+
+def install_suite(client, cache, report, full):
     if not full:
         result = update_existing(client, report)
         if result is not None:
@@ -490,6 +512,7 @@ def main(argv=None):
     mode.add_argument("--restore", action="store_true", help="Restaura los addons anteriores.")
     mode.add_argument("--archive", type=Path, help="Instala un paquete personal preparado previamente.")
     mode.add_argument("--gui", action="store_true")
+    mode.add_argument("--market-only", action="store_true", help="Actualiza solo los precios aproximados de la subasta.")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--cache", type=Path, default=settings_root() / "Suite/Descargas")
     parser.add_argument("--wait-launcher", type=int, help=argparse.SUPPRESS)
@@ -501,7 +524,7 @@ def main(argv=None):
         client = client_from(path) if path else None
         if args.wait_launcher and sys.platform == "win32":
             wait_for_launcher(args.wait_launcher)
-        if not args.compose_only and relocate_if_inside_addon(client, argv, gui):
+        if not args.compose_only and not args.market_only and relocate_if_inside_addon(client, argv, gui):
             return 0
         client = client or detect_client()
         if gui:
@@ -512,7 +535,10 @@ def main(argv=None):
             for stream in (sys.stdout, sys.stderr):
                 if hasattr(stream, "reconfigure") and not stream.isatty():
                     stream.reconfigure(encoding="utf-8", line_buffering=True)
-            print(run(client, args.cache, args.output, args.restore, args.archive, args.compose_only, full=args.full))
+            if args.market_only:
+                print(refresh_market(client, print))
+            else:
+                print(run(client, args.cache, args.output, args.restore, args.archive, args.compose_only, full=args.full))
         else:
             raise ValueError("Indica la ruta de WoW Forever con --client o --addons.")
         return 0

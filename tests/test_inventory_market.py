@@ -74,6 +74,36 @@ class InventoryMarketTests(unittest.TestCase):
         self.lua.execute("key.itemSuffix=12")
         self.assertIsNone(self.lua.eval("quote()"))
 
+    def test_hover_outdoors_on_first_login_reads_published_prices_only(self):
+        self.lua.execute("""
+            function ns:GetInventoryForeverMarket() return 'eu', 'normal', 'alliance' end
+            function ns:IsInventoryBaseMarketItem(value, k) return k.itemSuffix == 0 end
+            local ts = GetServerTime() - 3600
+            RutaXPMarketData = { ['eu:normal:alliance'] = {ts=ts, prices={[423]=188}},
+                ['eu:pvp:alliance'] = {ts=ts, prices={[423]=999}} }
+            key.itemSuffix=0; row.link='|Hitem:423|h[Material]|h'; link=row.link
+            assert(text():find('Mercado aprox.') and text():find('Umbral Market') and text():find('hace 1 h'))
+            assert(ns:GetInventoryDisplayQuote(row).unitPrice==188 and not quote() and calls==0)
+            key.itemSuffix=-7; assert(text():find('objeto base'))
+            link='|Hitem:999|h[Movido]|h'; assert(not ns:GetInventoryDisplayQuote(row))
+            link=row.link; seconds=seconds-7200; assert(not ns:GetInventoryDisplayQuote(row))
+        """)
+
+    def test_variant_and_direct_quote_remain_separate_from_other_houses(self):
+        self.lua.execute("""
+            function ns:GetInventoryForeverMarket() return 'eu','normal','alliance' end
+            function ns:IsInventoryBaseMarketItem() return false end
+            local data = {ts=GetServerTime()-5,prices={[423]=7},variants={[423]={['12718']=85}}}
+            RutaXPMarketData={['eu:normal:alliance']=data}
+            row.link='|Hitem:423:0:0:0:0:0:0:0:0:0:0:0:1:12718|h[Espada del águila]|h'; link=row.link
+            assert(ns:GetInventoryDisplayQuote(row).unitPrice==85 and not text():find('objeto base'))
+            open(); assert(request()); results={{buyoutAmount=140}}
+            event('ITEM_SEARCH_RESULTS_UPDATED',key)
+            assert(ns:GetInventoryDisplayQuote(row).source=='auction')
+            close(); npcID=15677; open(); assert(not ns:GetInventoryDisplayQuote(row))
+            close(); assert(ns:GetInventoryDisplayQuote(row).source=='auction')
+        """)
+
     def test_last_snapshot_is_scoped_and_never_refreshed_by_reading(self):
         self.lua.execute("""
             open(); assert(request()); results={{buyoutAmount=360,quantity=3}}
