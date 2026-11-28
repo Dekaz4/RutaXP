@@ -122,6 +122,62 @@ class InventoryRuleTests(unittest.TestCase):
         self.assertEqual(self.g.marketReads, 0)
         self.assertIsNone(self.g.get(11))
 
+    def test_mana_only_potions_for_rogue_and_warrior(self):
+        self.lua.execute("""
+            function UnitClass() return "Clase localizada", classToken end
+            for slot, id in ipairs({2455, 3385, 3827, 6149, 13443, 13444, 17351, 17352, 18841,
+                                    282013, 287968, 287969}) do
+                put(slot, id, 100, 0, 1, 1)
+            end
+            details[3385].name="Poción de maná inferior"
+            details[3385].reagent=true
+            put(13, 858, 100, 0, 1, 1)    -- healing
+            put(14, 2456, 100, 0, 1, 1)   -- minor rejuvenation: health and mana
+            put(15, 999999, 100, 0, 1, 1) -- effect unknown to this client
+        """)
+        labels = self.g.ns.Inventory.adviceLabels
+        for token in ("ROGUE", "WARRIOR"):
+            with self.subTest(token=token):
+                self.g.classToken = token
+                self.assertEqual([labels[self.g.get(slot).advice] for slot in range(1, 16)],
+                                 ["Vender"] * 12 + ["Tener"] * 3)
+
+    def test_mana_potion_for_mana_classes_and_unknown_class(self):
+        self.lua.execute("""
+            put(1, 3385, 100, 0, 1, 1)
+            function UnitClass() return "Clase localizada", classToken end
+            function UnitPowerType() return 3, "ENERGY" end -- druid in cat form
+        """)
+        labels = self.g.ns.Inventory.adviceLabels
+        for token in ("MAGE", "PALADIN", "DRUID", None):
+            with self.subTest(token=token):
+                self.g.classToken = token
+                self.assertEqual(labels[self.g.get(1).advice], "Tener")
+
+    def test_mana_potion_protections_override_class_advice(self):
+        self.lua.execute("""
+            function UnitClass() return "Pícaro", "ROGUE" end
+            put(1, 2455, 100, 0, 1, 1); ns.Inventory:SetProtected(2455, true)
+            put(2, 3385, 100, 0, 1, 1); flags[2]={isQuestItem=true}
+            put(3, 3827, 100, 0, 1, 1)
+            entries={{isHeader=false,questID=123,title="Entrega la poción"}}
+            objectives[123]={{type="item",objectID=3827,finished=false}}
+            put(4, 6149, 100, 0, 1, 1)
+            ns.guides.arathi.steps[1].goals[1].item=6149
+        """)
+        self.assertEqual([self.g.get(slot).advice for slot in range(1, 5)], ["keep"] * 4)
+
+    def test_mana_potion_with_missing_price_or_unavailable_journal(self):
+        self.lua.execute("""
+            function UnitClass() return "Pícaro", "ROGUE" end
+            put(1, 3385, nil, 0, 1, 1)
+            put(2, 2455, 0, 0, 1, 1)
+        """)
+        labels = self.g.ns.Inventory.adviceLabels
+        self.assertEqual([labels[self.g.get(slot).advice] for slot in (1, 2)], ["Tener", "Tener"])
+        self.lua.execute("details[3385].price=100; C_QuestLog.GetNumQuestLogEntries=nil; invalidate()")
+        self.assertEqual(labels[self.g.get(1).advice], "Tener")
+
     def test_market_can_reverse_advice_without_rereading_the_log(self):
         self.lua.execute('put(1,990,2); put(2,991,0)')
         self.assertEqual((self.g.get(1).advice, self.g.get(2).advice), ("sell", "review"))

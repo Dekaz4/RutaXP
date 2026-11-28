@@ -188,6 +188,14 @@ local categories = {
     [12] = "quest", [13] = "quest", [19] = "equipment",
 }
 
+-- Mana-only potions, including PvP draughts and Forever variants with their own item IDs.
+local manaOnlyPotions = {
+    [2455] = true, [3385] = true, [3827] = true,
+    [6149] = true, [13443] = true, [13444] = true,
+    [17351] = true, [17352] = true, [18841] = true,
+    [282013] = true, [287968] = true, [287969] = true,
+}
+
 local function advise(row, log, refs, cursor)
     local needed = log.byID[row.itemID] or log.byName[row.name]
     local quest = needed or row.questItem or row.classID == 12 or row.bindType == 4
@@ -202,6 +210,12 @@ local function advise(row, log, refs, cursor)
     if row.itemID == 6948 then return "keep", "Piedra de hogar para volver a tu posada." end
     if row.classID == 13 then return "keep", "Es una llave." end
     if row.hasLoot or row.isReadable then return "review", "Ábrelo o lee su contenido antes de decidir." end
+    if row.classID == 0 and manaOnlyPotions[row.itemID] and UnitClass and log.readable and (row.vendorPrice or 0) > 0 then
+        local _, class = UnitClass("player")
+        if class == "ROGUE" or class == "WARRIOR" then
+            return "sell", "Solo restaura maná y tu clase no usa maná."
+        end
+    end
     if row.category == "material" then return "review", "Puede servir para una receta o venderse en subasta." end
     if row.category == "equipment" then return "review", "Compara su uso y sus estadísticas antes de soltarlo." end
     if row.category == "consumable" then return "review", "Puede usarse mientras juegas." end
