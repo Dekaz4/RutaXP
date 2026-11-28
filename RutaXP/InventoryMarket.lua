@@ -204,6 +204,21 @@ local function money(copper)
     return ("%do %dp %dc"):format(math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
 end
 
+function ns:GetInventoryCompactPrice(item)
+    if item.bound then return end
+    local quote = item.quote or self:GetInventoryDisplayQuote(item)
+    -- Base-item estimates and prices that require an inline credit belong in
+    -- the detailed panel. An observed price for the exact variant still fits.
+    if quote and (quote.baseReference or quote.credit) then quote = self:GetInventoryMarketQuote(item) end
+    local copper = quote and quote.unitPrice
+    if type(copper) ~= "number" or not (copper >= 1 and copper < math.huge) then return end
+    local unit, icon = 1, "Copper"
+    if copper >= 10000 then unit, icon = 10000, "Gold"
+    elseif copper >= 100 then unit, icon = 100, "Silver" end
+    local amount = ("%.2f"):format(copper / unit):gsub("0+$", ""):gsub("[.,]$", ""):gsub("%.", ",")
+    return amount .. " |TInterface\\MoneyFrame\\UI-" .. icon .. "Icon:12:12|t"
+end
+
 function ns:GetInventoryMarketAge(seen)
     if type(seen) ~= "number" then return nil end
     local seconds = math.max(0, now() - seen)

@@ -1,6 +1,6 @@
 # RutaXP para WoW Forever
 
-RutaXP 1.2.26 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
+RutaXP 1.2.27 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
 
 ## Actualizar
 
@@ -42,9 +42,9 @@ Pulsa **M** y abre **Filtros** en la esquina superior derecha del mapa, junto al
 
 Abre tus bolsas y pulsa **Inventario**. Selecciona un objeto y escribe un nombre en **Mi grupo** para crear categorías como «Alquimia» o «Para mi compañero». Puedes filtrar por recomendación y proteger los objetos que quieras guardar con ese personaje. Al seleccionarlos verás por qué la guía recomienda conservarlos, revisarlos, venderlos o tirarlos. La decisión de vender o destruir siempre es tuya. Puedes activar o quitar el consejo que aparece al pasar el ratón por una casilla de la mochila.
 
-Pasa el ratón sobre un objeto subastable de la mochila para ver **Mercado aprox.** por unidad, la facción y la antigüedad del dato. También puedes abrir el organizador con **Inventario**, a la izquierda de «Mochila combinada». En los reinos de Europa y América, la opción 1 del instalador descarga los precios publicados para las casas de Alianza y Horda. WoW los lee al entrar. Si ya valoraste un objeto en la subasta, RutaXP puede mostrar esa observación más reciente. El precio del mercader figura por separado. [Data by Umbral Market](https://umbralmarket.com/forever)
+Al pasar el ratón sobre un objeto, RutaXP añade una línea con **Tirar**, **Tener** o **Vender** y, cuando hay cotización, el valor por unidad con una moneda de oro, plata o cobre. Selecciona el objeto en **Inventario** para consultar el motivo, la fuente del precio y su antigüedad. La opción 1 del instalador descarga los precios publicados para las casas de Alianza y Horda de Europa y América. [Data by Umbral Market](https://umbralmarket.com/forever)
 
-**Valorar bolsas** sigue disponible en la casa de subastas para quien quiera consultar las ofertas en ese momento. Si falta una cotización, la mochila indica **Sin cotización**. El consejo de descarte solo considera la ausencia de ofertas cuando la ha confirmado una consulta directa reciente.
+**Valorar bolsas** sigue disponible en la casa de subastas para quien quiera consultar las ofertas en ese momento. Si falta una cotización, la mochila muestra solo el consejo. El consejo de descarte solo considera la ausencia de ofertas cuando la ha confirmado una consulta directa reciente.
 
 Los servicios se dibujan también en la primera apertura del mapa. En pueblos como Kharanos y Theramore, los iconos de distintos servicios se separan y el texto al pasar el ratón identifica a sus proveedores.
 
@@ -66,7 +66,7 @@ Desde la raíz del proyecto y con Python 3.10 o posterior, indica la carpeta de 
 
 ```powershell
 python tools/build_personal_suite.py --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
-python tools/verify_personal_suite.py dist/RutaXP-1.2.26-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
+python tools/verify_personal_suite.py dist/RutaXP-1.2.27-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
 ```
 
 Los créditos y las licencias se encuentran en [NOTICE.md](NOTICE.md) y en `RutaXP/Licenses`.

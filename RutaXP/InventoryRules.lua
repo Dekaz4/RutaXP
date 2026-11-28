@@ -7,7 +7,7 @@ inventory.categoryLabels = {
     consumable = "Consumibles", misc = "Otros", junk = "Grises",
 }
 inventory.adviceLabels = {
-    keep = "Conservar", review = "Revisar", sell = "Vender al mercader", discard = "Puedes tirarlo",
+    keep = "Tener", review = "Tener", sell = "Vender", discard = "Tirar",
 }
 
 local function public(value)

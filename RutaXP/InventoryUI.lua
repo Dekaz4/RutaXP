@@ -6,9 +6,9 @@ local pageSize = 8
 local template = BackdropTemplateMixin and "BackdropTemplate" or nil
 local groups = {{"category", "Tipo"}, {"advice", "Recomendación"}, {"bag", "Bolsa"}, {"none", "Ninguno"}, {"custom", "Mis grupos"}}
 local sorts = {{"name", "Nombre"}, {"count", "Cantidad"}, {"market", "Subasta por unidad"}, {"vendor", "Venta por unidad"}}
-local filters = {{"all", "Todo"}, {"protected", "Mis protegidos"}, {"keep", "Conservar"},
-    {"review", "Revisar"}, {"sell", "Vender"}, {"discard", "Se puede tirar"}}
-local adviceColors = {keep={.57, .9, .67}, review={1, .82, .48}, sell={.56, .84, 1}, discard={.8, .77, .72}}
+local filters = {{"all", "Todo"}, {"protected", "Mis protegidos"}, {"keep", "Tener"},
+    {"sell", "Vender"}, {"discard", "Tirar"}}
+local adviceColors = {keep={.57, .9, .67}, sell={.56, .84, 1}, discard={.8, .77, .72}}
 
 local function settings()
     if type(ns.char.inventory) ~= "table" then ns.char.inventory = {} end
@@ -17,6 +17,7 @@ end
 
 local function choice(key, values)
     local stored = settings()[key]
+    if key == "filter" and stored == "review" then stored = "keep" end
     for _, option in ipairs(values) do
         if option[1] == stored then return option[1], option[2] end
     end
@@ -66,10 +67,14 @@ local function button(parent, width, caption, callback)
     return b
 end
 
+local function adviceLabel(item)
+    return ns.Inventory.adviceLabels[item.advice] or "Tener"
+end
+
 local function groupLabel(item, by)
     local inventory = ns.Inventory
     if by == "category" then return inventory.categoryLabels[item.category] or "Otros" end
-    if by == "advice" then return inventory.adviceLabels[item.advice] or "Revisar" end
+    if by == "advice" then return adviceLabel(item) end
     if by == "bag" then return bagName(item.bag) end
     if by == "custom" then
         local saved = settings().customGroups
@@ -81,7 +86,7 @@ end
 
 local function matched(item, filter, query)
     if filter == "protected" and not item.isProtected then return false end
-    if filter ~= "all" and filter ~= "protected" and item.advice ~= filter then return false end
+    if filter ~= "all" and filter ~= "protected" and ns.Inventory.adviceLabels[filter] ~= adviceLabel(item) then return false end
     return query == "" or item.name:lower():find(query, 1, true) ~= nil
 end
 
@@ -114,7 +119,7 @@ local function showDetails(item, marketState)
     end
     local ref = item.link or item.itemID
     d.title:SetText((item.name or "Objeto") .. "  ·  " .. bagName(item.bag) .. ", casilla " .. item.slot)
-    d.reason:SetText((ns.Inventory.adviceLabels[item.advice] or "Revisar") .. "  ·  " .. (item.reason or ""))
+    d.reason:SetText(item.reason and (adviceLabel(item) .. "  ·  " .. item.reason) or adviceLabel(item))
     local market = item.bound and "Objeto ligado" or ns:GetInventoryMarketText(ref, item.bag, item.slot)
     if not item.bound then
         local hints = {unavailable="Consulta directa no disponible.",
@@ -189,16 +194,10 @@ local function refresh()
             local colors = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[item.quality]
             row.name:SetTextColor(colors and colors.r or 1, colors and colors.g or 1, colors and colors.b or 1)
             row.count:SetText(item.count or 1)
-            row.advice:SetText(ns.Inventory.adviceLabels[item.advice] or "Revisar")
-            row.advice:SetTextColor(unpack(adviceColors[item.advice] or adviceColors.review))
-            local price = item.quote and item.quote.unitPrice
-            local listings = item.quote and (item.quote.hasListings == false and "Sin ofertas" or "Sin compra directa")
-            row.price:SetText(item.bound and "Ligado" or price and ((item.quote.reference and "≈ " or "") .. coin(price)) or listings or "Sin datos")
-            local seen = item.quote and item.quote.seenAt
-            local age = seen and ns.GetInventoryMarketAge and ns:GetInventoryMarketAge(seen)
-            row.age:SetText(age or "")
-            row.price:ClearAllPoints()
-            row.price:SetPoint("LEFT", 477, age and 6 or 0)
+            row.advice:SetText(adviceLabel(item))
+            row.advice:SetTextColor(unpack(adviceColors[item.advice] or adviceColors.keep))
+            local price = item.quote and item.quote.unitPrice and ns:GetInventoryCompactPrice(item)
+            row.price:SetText(price or "")
             local isSelected = selected(item) == true
             row.mark:SetShown(isSelected)
             if isSelected then current = item end
@@ -270,8 +269,7 @@ local function buildRow(frame, i)
     row.advice = label(row, "GameFontHighlightSmall", 105)
     row.advice:SetPoint("LEFT", 370, 0)
     row.price = label(row, "GameFontHighlightSmall", 123)
-    row.age = label(row, "GameFontDisableSmall", 123)
-    row.age:SetPoint("LEFT", 477, -6)
+    row.price:SetPoint("LEFT", 477, 0)
     row:SetScript("OnClick", function(self)
         ui.selection = self.item
         refresh()
@@ -281,8 +279,7 @@ local function buildRow(frame, i)
         if item and item.link and GameTooltip then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetHyperlink(item.link)
-            GameTooltip:AddLine(item.reason or "", .85, .83, .73, true)
-            if not item.bound then GameTooltip:AddLine(ns:GetInventoryMarketText(item.link, item.bag, item.slot), .70, .86, 1, true) end
+            ns:AddInventoryCompactLine(GameTooltip, item)
             GameTooltip:Show()
         end
     end)

@@ -1,5 +1,11 @@
 local _, ns = ...
 
+function ns:AddInventoryCompactLine(tooltip, item)
+    local advice = self.Inventory.adviceLabels[item.advice] or "Tener"
+    local price = self:GetInventoryCompactPrice(item)
+    tooltip:AddLine(price and (advice .. "  " .. price) or advice, 1, .82, .4)
+end
+
 -- Blizzard rebuilds the tooltip when its bag slot changes. Read that exact slot,
 -- including its item variant, without triggering an auction search on hover.
 local function addBagAdvice(tooltip, bag, slot)
@@ -11,15 +17,7 @@ local function addBagAdvice(tooltip, bag, slot)
     if bag ~= KEYRING_CONTAINER and (bag < 0 or bag > lastBag) then return end
     local item = ns.Inventory:GetItem(bag, slot)
     if not item then return end
-    local advice = ns.Inventory.adviceLabels[item.advice]
-    if advice then
-        tooltip:AddLine("RutaXP · " .. advice, 1, .82, .4)
-        if item.reason then tooltip:AddLine(item.reason, .84, .87, .91, true) end
-    end
-    if not item.bound then
-        local quote = ns:GetInventoryMarketText(item)
-        if quote then tooltip:AddLine(quote, .70, .86, 1, true) end
-    end
+    ns:AddInventoryCompactLine(tooltip, item)
     tooltip:Show()
 end
 

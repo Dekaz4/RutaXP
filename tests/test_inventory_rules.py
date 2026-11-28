@@ -138,6 +138,15 @@ class InventoryRuleTests(unittest.TestCase):
         self.assertEqual(self.g.get(2).advice, "discard")
         self.assertEqual(self.g.reads, 1)
 
+    def test_compact_actions_keep_quest_items_and_objects_with_uncertain_value(self):
+        self.lua.execute("""
+            put(1,102,9); put(2,307,0); put(3,308,3); put(4,309,0)
+            slots[4].isBound=true
+        """)
+        labels = self.g.ns.Inventory.adviceLabels
+        self.assertEqual([labels[self.g.get(i).advice] for i in range(1, 5)],
+                         ["Tener", "Tener", "Vender", "Tirar"])
+
     def test_missing_journal_and_unrecognized_or_secret_item_data_fail_closed(self):
         self.lua.execute("""
             put(1,333,0);slots[1].isBound=true; C_QuestLog.GetNumQuestLogEntries=nil

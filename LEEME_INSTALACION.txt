@@ -1,4 +1,4 @@
-RUTAXP 1.2.26 PARA WOW FOREVER
+RUTAXP 1.2.27 PARA WOW FOREVER
 
 1. Cierra WoW y abre tu Instalador_RutaXP.exe de siempre.
 2. Pulsa 1. En un PC nuevo, termina primero la instalación de WoW Forever en Battle.net. Si se te pide una ubicación, elige la carpeta _forever_ de ese PC. El instalador prepara Interface\AddOns.
@@ -8,7 +8,7 @@ RUTAXP 1.2.26 PARA WOW FOREVER
 6. Haz clic izquierdo en la flecha para cambiar su diseño y tamaño o para ocultar el texto y la distancia. Arrástrala para moverla. Al ir a pie señala un punto a media distancia en el sendero. Al acercarte al giro, indica hacia qué lado ir y cuántos metros faltan. Tras el último giro muestra la distancia hasta el destino.
 7. Escribe /lfg para buscar grupo. La opción 1 instala LFG Forever de Artefius y su traducción al español.
 8. Con el avance automático activado, el panel indica cuándo puedes terminar objetivos del diario o entregar misiones de camino. «Seguir el paso» pospone esa parada.
-9. Abre las bolsas y pasa el ratón sobre un objeto subastable. «Mercado aprox.» muestra el precio por unidad de tu mercado y la antigüedad del dato. Pulsa Inventario, junto al icono de la mochila, para organizar tus bolsas. Data by Umbral Market · https://umbralmarket.com/forever
+9. Abre las bolsas y pasa el ratón sobre un objeto. Verás Tirar, Tener o Vender y, cuando haya precio, una moneda con el valor por unidad. En Inventario puedes consultar el detalle. Data by Umbral Market · https://umbralmarket.com/forever
 
 En M → Filtros, marca «Solo mi zona» para ver los puntos de interés de la zona en la que está tu personaje.
 

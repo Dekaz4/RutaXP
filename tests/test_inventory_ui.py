@@ -28,7 +28,8 @@ class InventoryUITests(unittest.TestCase):
             end
             SlashCmdList, inventory, quotes = {}, {}, {}
             reads, lookups, sorts = 0, 0, 0
-            ns.Inventory = {categoryLabels={quest="Misión", misc="Otros"}, adviceLabels={keep="Conservar", review="Revisar"}}
+            ns.Inventory = {categoryLabels={quest="Misión", misc="Otros"},
+                adviceLabels={keep="Tener", review="Tener", sell="Vender", discard="Tirar"}}
             function ns.Inventory:ListItems() reads=reads+1; return inventory end
             function ns.Inventory:SetProtected(id, value)
                 for _, item in ipairs(inventory) do
@@ -36,6 +37,11 @@ class InventoryUITests(unittest.TestCase):
                 end
             end
             function ns:GetInventoryDisplayQuote(link) return quotes[link] end
+            function ns:GetInventoryCompactPrice(item)
+                local quote = item.quote
+                return quote and quote.unitPrice and (quote.unitPrice .. "|Tcoin|t") or nil
+            end
+            function GameTooltip:SetHyperlink(link) self.lines={link} end
             function ns:GetInventoryMarketText(link) return quotes[link] and "Hace un día" or "Sin cotización" end
             function ns:IsInventoryAuctionOpen() return auction end
             function ns:GetInventoryMarketScanState() return busy and "busy" or auction and "ready" or "closed" end
@@ -59,6 +65,7 @@ class InventoryUITests(unittest.TestCase):
             end
         """)
         self.run_lua((ADDON / "InventoryUI.lua").read_text(encoding="utf-8-sig"), "RutaXP", self.lua.globals().ns)
+        self.run_lua((ADDON / "InventoryTooltip.lua").read_text(encoding="utf-8-sig"), "RutaXP", self.lua.globals().ns)
         self.run_lua("""
             login()
             function launcher(bag)
@@ -104,11 +111,31 @@ class InventoryUITests(unittest.TestCase):
             assert(ui.page==1 and ui.rows[1].item.slot==12)
             ChangeText(ui.search, "08"); assert(ui.pages==1 and ui.rows[1].item.slot==8)
             ChangeText(ui.search, ""); leftClick(ui.filter); leftClick(ui.menu.rows[3])
-            assert(ui.rows[1].item.slot==1 and not ui.rows[2]:IsShown())
+            assert(ui.rows[1].item.slot==12 and ui.filter:GetText()=="Ver · Tener")
             SlashCmdList.RUTAXPINVENTORY(); update("BAG_UPDATE")
             assert(not ui.frame:IsShown() and reads==1)
             SlashCmdList.RUTAXPINVENTORY()
-            assert(ui.rows[1].item.slot==1 and ns.char.inventory.sortBy=="count" and sorts==0)
+            assert(ui.rows[1].item.slot==12 and ns.char.inventory.sortBy=="count" and sorts==0)
+        """)
+
+    def test_rows_show_only_decision_and_coins_with_details_on_click(self):
+        self.run_lua("""
+            inventory[2].advice="sell"; inventory[2].reason="Lo compra un mercader."
+            quotes[inventory[2].link]={unitPrice=25,reference=true}
+            inventory[3].advice="discard"
+            update("BAG_UPDATE")
+            local first, second, third=ui.rows[1],ui.rows[2],ui.rows[3]
+            assert(second.price:GetText()=="25|Tcoin|t" and second.advice:GetText()=="Vender")
+            assert(third.price:GetText()=="" and third.advice:GetText()=="Tirar")
+            assert(first.price:GetText()=="" and first.advice:GetText()=="Tener")
+            second.scripts.OnEnter(second)
+            assert(#GameTooltip.lines==2 and GameTooltip.lines[2]=="Vender  25|Tcoin|t")
+            first.scripts.OnEnter(first)
+            assert(#GameTooltip.lines==2 and GameTooltip.lines[2]=="Tener")
+            leftClick(second); assert(ui.detail.reason:GetText():find(inventory[2].reason,1,true))
+            ns.char.inventory.filter="review"; update("BAG_UPDATE")
+            assert(ui.filter:GetText()=="Ver · Tener" and ui.rows[1].item.slot==1 and ui.rows[2].item.slot==4)
+            assert(lookups==0)
         """)
 
     def test_market_detail_protection_and_slot_replacement(self):

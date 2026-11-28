@@ -104,6 +104,27 @@ class InventoryMarketTests(unittest.TestCase):
             close(); assert(ns:GetInventoryDisplayQuote(row).source=='auction')
         """)
 
+    def test_compact_bag_price_is_per_unit_and_uses_one_coin(self):
+        self.lua.execute("""
+            row.count = 18
+            function ns:GetInventoryDisplayQuote(item)
+                assert(item == row)
+                return {unitPrice=price}
+            end
+            function compact() return ns:GetInventoryCompactPrice(row) end
+        """)
+        for price, label, icon in [(5, "5", "Copper"), (100, "1", "Silver"),
+                                  (321, "3,21", "Silver"), (10000, "1", "Gold"),
+                                  (125023, "12,5", "Gold")]:
+            self.lua.globals().price = price
+            self.assertEqual(self.lua.eval("compact()"), f"{label} |TInterface\\MoneyFrame\\UI-{icon}Icon:12:12|t")
+        self.lua.execute("price=nil; assert(not compact()); row.quote={unitPrice=23}")
+        self.lua.execute("""
+            assert(compact():find('CopperIcon')); row.quote.baseReference=true; assert(not compact())
+            row.quote.baseReference=false; row.quote.credit='Attribution'; assert(not compact())
+            row.bound=true; assert(not compact())
+        """)
+
     def test_last_snapshot_is_scoped_and_never_refreshed_by_reading(self):
         self.lua.execute("""
             open(); assert(request()); results={{buyoutAmount=360,quantity=3}}
