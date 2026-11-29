@@ -35,7 +35,7 @@ class ReleaseTests(unittest.TestCase):
             for flight in ("Core.lua","Leveling.lua","QuestEngine.lua","GuideRestore.lua","GuideOriginal.lua",
                            "GuideJourney.lua","Pathing/Nav/Nav.xml","Media/Nav/arrow.tga","WorldMapNative.lua",
                            "InventoryMarket.lua","InventoryRules.lua","InventoryEquipment.lua","InventoryCraftingMaterials.lua","InventorySupplies.lua",
-                           "InventoryScan.lua","InventoryUI.lua","InventoryTooltip.lua"):
+                           "InventoryScan.lua","InventorySort.lua","InventoryUI.lua","InventoryTooltip.lua"):
                 self.assertIn("RutaXP/" + flight, runtime_names)
             self.assertFalse(any(n.startswith("RutaXP/Modules/") for n in runtime_names))
             self.assertNotIn("RutaXP/GuideEngine.lua", runtime_names)

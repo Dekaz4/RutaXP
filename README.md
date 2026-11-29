@@ -1,6 +1,6 @@
 # RutaXP para WoW Forever
 
-RutaXP 1.2.29 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
+RutaXP 1.2.30 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
 
 ## Actualizar
 
@@ -40,11 +40,13 @@ El panel toma los pasos, los requisitos de misión, las opciones de grupo y los 
 
 Pulsa **M** y abre **Filtros** en la esquina superior derecha del mapa, junto al diario de misiones. Marca **Reparación**, **Tabernero** o los servicios que quieras ver en la zona que consultas, a cualquier distancia. El mapa y el minimapa comparten las casillas. Las entradas de mazmorra respetan la acción configurada en OpenMap. Para una instalación nueva, el clic abre el diario.
 
-Abre tus bolsas y pulsa **Inventario**. Selecciona un objeto y escribe un nombre en **Mi grupo** para crear categorías como «Alquimia» o «Para mi compañero». Puedes filtrar por recomendación y proteger los objetos que quieras guardar con ese personaje. Selecciona un objeto para ver el motivo del consejo. RutaXP comprueba primero tus misiones y objetos protegidos, y después el uso del objeto para tu clase, tu equipo y tus profesiones. La decisión de vender o destruir siempre es tuya. Puedes activar o quitar el consejo que aparece al pasar el ratón por una casilla de la mochila.
+Abre tus bolsas, pulsa **Inventario** y luego **Ordenar mis bolsas**. Con la configuración inicial, RutaXP coloca primero **Tener**, después **Vender** y al final **Tirar**. **Agrupar por** elige qué objetos van juntos. **Dentro de cada grupo** elige cómo se colocan entre sí. **Mostrar en la lista** y el buscador filtran lo que ves en el panel. La ordenación se aplica a todas las bolsas normales que tengas habilitadas para ordenar.
+
+Selecciona un objeto para ver el motivo del consejo, protegerlo o asignarlo a **Mi grupo**. RutaXP tiene en cuenta tus misiones, tu clase, tu equipo y tus profesiones. Tú decides qué vender o destruir.
 
 Al pasar el ratón sobre un objeto, RutaXP añade una línea con **Tirar**, **Tener** o **Vender** y, cuando hay cotización, el valor por unidad con una moneda de oro, plata o cobre. Selecciona el objeto en **Inventario** para consultar el motivo, la fuente del precio y su antigüedad. La opción 1 del instalador descarga los precios publicados para las casas de Alianza y Horda de Europa y América. [Data by Umbral Market](https://umbralmarket.com/forever)
 
-**Valorar bolsas** sigue disponible en la casa de subastas para quien quiera consultar las ofertas en ese momento. Si falta una cotización, la mochila muestra solo el consejo. El consejo de descarte solo considera la ausencia de ofertas cuando la ha confirmado una consulta directa reciente.
+**Actualizar precios** consulta las ofertas cuando estás en la casa de subastas. Si falta una cotización, la mochila muestra solo el consejo. El consejo de descarte solo considera la ausencia de ofertas cuando la ha confirmado una consulta directa reciente.
 
 Los servicios se dibujan también en la primera apertura del mapa. En pueblos como Kharanos y Theramore, los iconos de distintos servicios se separan y el texto al pasar el ratón identifica a sus proveedores.
 
@@ -66,7 +68,7 @@ Desde la raíz del proyecto y con Python 3.10 o posterior, indica la carpeta de 
 
 ```powershell
 python tools/build_personal_suite.py --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
-python tools/verify_personal_suite.py dist/RutaXP-1.2.29-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
+python tools/verify_personal_suite.py dist/RutaXP-1.2.30-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
 ```
 
 Los créditos y las licencias se encuentran en [NOTICE.md](NOTICE.md) y en `RutaXP/Licenses`.

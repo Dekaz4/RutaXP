@@ -4,8 +4,8 @@ ns.InventoryUI = ui
 
 local pageSize = 8
 local template = BackdropTemplateMixin and "BackdropTemplate" or nil
-local groups = {{"category", "Tipo"}, {"advice", "Recomendación"}, {"bag", "Bolsa"}, {"none", "Ninguno"}, {"custom", "Mis grupos"}}
-local sorts = {{"name", "Nombre"}, {"count", "Cantidad"}, {"market", "Subasta por unidad"}, {"vendor", "Venta por unidad"}}
+local groups = {{"advice", "Tener / Vender / Tirar"}, {"category", "Tipo de objeto"}, {"bag", "Bolsa"}, {"none", "Sin agrupar"}, {"custom", "Mis grupos"}}
+local sorts = {{"name", "Nombre"}, {"count", "Cantidad"}, {"market", "Precio de subasta"}, {"vendor", "Precio de mercader"}}
 local filters = {{"all", "Todo"}, {"protected", "Mis protegidos"}, {"keep", "Tener"},
     {"sell", "Vender"}, {"discard", "Tirar"}}
 local adviceColors = {keep={.57, .9, .67}, sell={.56, .84, 1}, discard={.8, .77, .72}}
@@ -84,6 +84,29 @@ local function groupLabel(item, by)
     return ""
 end
 
+local adviceOrder = {keep=1, review=1, sell=2, discard=3}
+
+-- Return nil on a tie so the panel and the physical sorter can each preserve
+-- the slot order of otherwise identical stacks.
+function ui:CompareItems(a, b, by, order)
+    if by == "advice" then
+        local av, bv = adviceOrder[a.advice] or 1, adviceOrder[b.advice] or 1
+        if av ~= bv then return av < bv end
+    elseif by == "bag" then
+        if a.bag ~= b.bag then return a.bag < b.bag end
+    elseif by == "category" or by == "custom" then
+        local ag, bg = groupLabel(a, by), groupLabel(b, by)
+        if ag ~= bg then return ag < bg end
+    end
+    local av, bv
+    if order == "market" then av, bv = a.quote and a.quote.unitPrice, b.quote and b.quote.unitPrice
+    elseif order == "vendor" then av, bv = a.vendorPrice, b.vendorPrice
+    elseif order == "count" then av, bv = a.count, b.count end
+    if (av or -1) ~= (bv or -1) then return (av or -1) > (bv or -1) end
+    if a.name ~= b.name then return a.name < b.name end
+    if (a.itemID or 0) ~= (b.itemID or 0) then return (a.itemID or 0) < (b.itemID or 0) end
+end
+
 local function matched(item, filter, query)
     if filter == "protected" and not item.isProtected then return false end
     if filter ~= "all" and filter ~= "protected" and ns.Inventory.adviceLabels[filter] ~= adviceLabel(item) then return false end
@@ -108,7 +131,7 @@ local function showDetails(item, marketState)
     end
     d.groupEdit:SetShown(type(id) == "number" and id > 0)
     if not item then
-        d.title:SetText("Selecciona un objeto")
+        d.title:SetText("Selecciona un objeto para ver el motivo del consejo")
         d.reason:SetText("")
         d.market:SetText("")
         d.vendor:SetText("")
@@ -134,6 +157,26 @@ local function showDetails(item, marketState)
     d.lookup:SetEnabled(not item.bound and ref ~= nil and (marketState == "ready" or marketState == "throttled") and not scanning)
 end
 
+local function updateSortState()
+    local sorting = ns.InventorySort:IsRunning()
+    local scanning = ns.InventoryScan and ns.InventoryScan:Progress() ~= nil
+    local combat = InCombatLockdown and InCombatLockdown()
+    ui.sortBags:SetText(sorting and "Detener ordenación" or "Ordenar mis bolsas")
+    ui.sortBags:SetEnabled(sorting or not (combat or scanning))
+    ui.group:SetEnabled(not sorting)
+    ui.sort:SetEnabled(not sorting)
+    local message = ui.sortMessage
+    if sorting then message = ns.InventorySort:GetStatus()
+    elseif combat then message = "Podrás ordenar las bolsas cuando salgas de combate."
+    elseif scanning then message = "Espera a que termine la consulta de precios para ordenar."
+    elseif choice("filter", filters) ~= "all" or ui.search:GetText() ~= "" then
+        message = message or "Al ordenar se incluyen también los objetos que oculta la lista."
+    elseif not message and choice("groupBy", groups) == "advice" then
+        message = "Tener primero, después Vender y al final Tirar."
+    end
+    ui.sortStatus:SetText(message or "")
+end
+
 local function refresh()
     if not ui.frame or not ui.frame:IsShown() then return end
     if not ui.items then
@@ -145,16 +188,16 @@ local function refresh()
     local by, groupText = choice("groupBy", groups)
     local order, sortText = choice("sortBy", sorts)
     local filter, filterText = choice("filter", filters)
-    ui.group:SetText("Agrupar · " .. groupText)
-    ui.sort:SetText("Orden · " .. sortText)
-    ui.filter:SetText("Ver · " .. filterText)
+    ui.group:SetText(groupText)
+    ui.sort:SetText(sortText)
+    ui.filter:SetText(filterText)
     ui.tips:SetChecked(settings().showBagTooltip ~= false)
     local marketState = ns:GetInventoryMarketScanState()
-    if ui.sortBags then ui.sortBags:SetEnabled(not (InCombatLockdown and InCombatLockdown())) end
+    updateSortState()
     if ui.scan then
         local done, total = ns.InventoryScan:Progress()
-        ui.scan:SetText(done and ("Cancelar " .. done .. "/" .. total) or "Valorar bolsas")
-        ui.scan:SetEnabled(done ~= nil or marketState == "ready" or marketState == "throttled")
+        ui.scan:SetText(done and ("Cancelar " .. done .. "/" .. total) or "Actualizar precios")
+        ui.scan:SetEnabled(not ns.InventorySort:IsRunning() and (done ~= nil or marketState == "ready" or marketState == "throttled"))
     end
     local query = (ui.search:GetText() or ""):lower()
     local visible = {}
@@ -165,13 +208,8 @@ local function refresh()
         end
     end
     table.sort(visible, function(a, b)
-        if a.group ~= b.group then return a.group < b.group end
-        local av, bv
-        if order == "market" then av, bv = a.quote and a.quote.unitPrice, b.quote and b.quote.unitPrice
-        elseif order == "vendor" then av, bv = a.vendorPrice, b.vendorPrice
-        elseif order == "count" then av, bv = a.count, b.count end
-        if (av or -1) ~= (bv or -1) then return (av or -1) > (bv or -1) end
-        if a.name ~= b.name then return a.name < b.name end
+        local less = ui:CompareItems(a, b, by, order)
+        if less ~= nil then return less end
         if a.bag ~= b.bag then return a.bag < b.bag end
         return a.slot < b.slot
     end)
@@ -232,6 +270,7 @@ local function showOptions(anchor, key, values)
         if not b then
             b = button(menu, 1, "", function(self)
                 settings()[menu.key] = self.value
+                ui.sortMessage = nil
                 menu:Hide()
                 ui.page = 1
                 refresh()
@@ -251,7 +290,7 @@ end
 
 local function buildRow(frame, i)
     local row = CreateFrame("Button", nil, frame)
-    row:SetPoint("TOPLEFT", 15, -112-(i-1)*28)
+    row:SetPoint("TOPLEFT", 15, -123-(i-1)*28)
     row:SetSize(600, 28)
     row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
     row.mark = row:CreateTexture(nil, "BACKGROUND")
@@ -287,11 +326,24 @@ local function buildRow(frame, i)
     return row
 end
 
+local function selector(frame, caption, x, width, key, values)
+    local heading = label(frame, "GameFontNormalSmall")
+    heading:SetText(caption)
+    heading:SetPoint("TOPLEFT", x, -43)
+    local b = button(frame, width, "", function(anchor) showOptions(anchor, key, values) end)
+    b:SetPoint("TOPLEFT", x, -60)
+    local arrow = b:CreateTexture(nil, "ARTWORK")
+    arrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
+    arrow:SetSize(13, 13)
+    arrow:SetPoint("RIGHT", -3, 0)
+    return b
+end
+
 local function createPanel()
     local f = CreateFrame("Frame", "RutaXPInventoryFrame", UIParent, template)
     ui.frame = f
     f:Hide()
-    f:SetSize(630, 530)
+    f:SetSize(630, 565)
     f:SetPoint("CENTER")
     f:SetFrameStrata("DIALOG")
     f:SetClampedToScreen(true)
@@ -307,7 +359,7 @@ local function createPanel()
     emblem:SetSize(34, 34)
     emblem:SetPoint("TOPLEFT", 9, -4)
     local title = label(f, "GameFontNormalLarge")
-    title:SetText("Inventario")
+    title:SetText("Bolsas de RutaXP")
     title:SetPoint("TOPLEFT", 49, -13)
     local marketCredit = label(f, "GameFontHighlightSmall")
     marketCredit:SetPoint("TOPRIGHT", -38, -16)
@@ -316,63 +368,67 @@ local function createPanel()
     close:SetPoint("TOPRIGHT", -3, -3)
     close:SetScript("OnClick", function() f:Hide() end)
     local searchLabel = label(f, "GameFontNormalSmall")
-    searchLabel:SetText("Buscar")
-    searchLabel:SetPoint("TOPLEFT", 15, -55)
+    searchLabel:SetText("Buscar en la lista")
+    searchLabel:SetPoint("TOPLEFT", 15, -43)
     local search = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
     ui.search = search
-    search:SetPoint("LEFT", searchLabel, "RIGHT", 9, 0)
-    search:SetSize(112, 23)
+    search:SetPoint("TOPLEFT", 19, -60)
+    search:SetSize(143, 24)
     search:SetAutoFocus(false)
     search:SetScript("OnEscapePressed", search.ClearFocus)
-    search:SetScript("OnTextChanged", function() ui.page = 1; refresh() end)
-    ui.group = button(f, 158, "", function(b) showOptions(b, "groupBy", groups) end)
-    ui.group:SetPoint("TOPLEFT", 184, -48)
-    ui.sort = button(f, 147, "", function(b) showOptions(b, "sortBy", sorts) end)
-    ui.sort:SetPoint("LEFT", ui.group, "RIGHT", 2, 0)
-    ui.filter = button(f, 121, "", function(b) showOptions(b, "filter", filters) end)
-    ui.filter:SetPoint("LEFT", ui.sort, "RIGHT", 2, 0)
+    search:SetScript("OnTextChanged", function() ui.page = 1; ui.sortMessage = nil; refresh() end)
+    ui.group = selector(f, "Agrupar por", 169, 149, "groupBy", groups)
+    ui.sort = selector(f, "Dentro de cada grupo", 324, 149, "sortBy", sorts)
+    ui.filter = selector(f, "Mostrar en la lista", 483, 130, "filter", filters)
     local columns = {{"Grupo", 15}, {"Objeto", 124}, {"Cant.", 345}, {"Consejo", 385}, {"Subasta / ud.", 492}}
     for _, column in ipairs(columns) do
         local name = label(f, "GameFontNormalSmall")
-        name:SetPoint("TOPLEFT", column[2], -91)
+        name:SetPoint("TOPLEFT", column[2], -103)
         name:SetText(column[1])
     end
     for i=1,pageSize do ui.rows[i] = buildRow(f, i) end
     ui.empty = label(f, "GameFontHighlight")
     ui.empty:SetPoint("TOP", 0, -202)
     ui.prev = button(f, 29, "<", function() changePage(-1) end)
-    ui.prev:SetPoint("TOPRIGHT", -47, -339)
+    ui.prev:SetPoint("TOPRIGHT", -47, -352)
     ui.next = button(f, 29, ">", function() changePage(1) end)
     ui.next:SetPoint("LEFT", ui.prev, "RIGHT", 2, 0)
     ui.counter = label(f, "GameFontHighlightSmall")
     ui.counter:SetPoint("RIGHT", ui.prev, "LEFT", -7, 0)
     ui.tips = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
     ui.tips:SetSize(22, 22)
-    ui.tips:SetPoint("TOPLEFT", 13, -341)
+    ui.tips:SetPoint("TOPLEFT", 13, -354)
     local tipLabel = label(ui.tips, "GameFontHighlightSmall")
     tipLabel:SetPoint("LEFT", ui.tips, "RIGHT", 1, 0)
     tipLabel:SetText("Consejo en las bolsas")
     ui.tips:SetHitRectInsets(0, -124, 0, 0)
     ui.tips:SetScript("OnClick", function(b) settings().showBagTooltip = not not b:GetChecked() end)
-    local sortBags = (C_Container and C_Container.SortBags) or SortBags
-    if type(sortBags) == "function" then
-        ui.sortBags = button(f, 112, "Ordenar bolsas", function()
-            if (InCombatLockdown and InCombatLockdown()) or (GetCursorInfo and GetCursorInfo()) then return end
-            ui.selection = nil
-            refresh()
-            sortBags()
-        end)
-        ui.sortBags:SetPoint("TOPLEFT", 185, -339)
-        ui.sortBags:SetScript("OnEnter", function(b)
-            GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
-            GameTooltip:SetText("Ordenar bolsas")
-            GameTooltip:AddLine("Coloca los objetos en sus casillas con la ordenación de WoW.", 1, 1, 1, true)
-            GameTooltip:Show()
-        end)
-        ui.sortBags:SetScript("OnLeave", GameTooltip_Hide)
-    end
+    ui.sortBags = button(f, 134, "Ordenar mis bolsas", function()
+        if ns.InventorySort:IsRunning() then ns.InventorySort:Stop(); return end
+        if InCombatLockdown and InCombatLockdown() then updateSortState(); return end
+        if GetCursorInfo and GetCursorInfo() then
+            ui.sortMessage = "Deja lo que llevas en el cursor antes de ordenar."
+            updateSortState()
+            return
+        end
+        if ns.InventoryScan and ns.InventoryScan:Progress() ~= nil then return end
+        local by = choice("groupBy", groups)
+        local order = choice("sortBy", sorts)
+        local ok, message = ns.InventorySort:Start(by, order)
+        if ok then ui.selection, ui.items = nil, nil end
+        ui.sortMessage = message or ns.InventorySort:GetStatus()
+        refresh()
+    end)
+    ui.sortBags:SetPoint("TOPLEFT", 166, -352)
+    ui.sortBags:SetScript("OnEnter", function(b)
+        GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Ordenar mis bolsas")
+        GameTooltip:AddLine("Aplica el grupo y el orden elegidos a toda la mochila y a tus bolsas normales. Las bolsas especiales y las que has filtrado o excluido en WoW conservan sus casillas.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    ui.sortBags:SetScript("OnLeave", GameTooltip_Hide)
     if ns.InventoryScan then
-        ui.scan = button(f, 121, "Valorar bolsas", function()
+        ui.scan = button(f, 123, "Actualizar precios", function()
             if ns.InventoryScan:Progress() ~= nil then
                 ns.InventoryScan:Stop()
             else
@@ -381,14 +437,24 @@ local function createPanel()
             end
             refresh()
         end)
-        ui.scan:SetPoint("TOPLEFT", ui.sortBags and 301 or 185, -339)
+        ui.scan:SetPoint("TOPLEFT", 307, -352)
+        ui.scan:SetScript("OnEnter", function(b)
+            GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+            GameTooltip:SetText("Actualizar precios")
+            GameTooltip:AddLine("Habla con un subastador para consultar los precios de tus objetos.", 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        if ui.scan.SetMotionScriptsWhileDisabled then ui.scan:SetMotionScriptsWhileDisabled(true) end
+        ui.scan:SetScript("OnLeave", GameTooltip_Hide)
     end
+    ui.sortStatus = label(f, "GameFontHighlightSmall", 600)
+    ui.sortStatus:SetPoint("TOPLEFT", 16, -381)
     f:EnableMouseWheel(true)
     f:SetScript("OnMouseWheel", function(_, delta) changePage(delta > 0 and -1 or 1) end)
     local d = CreateFrame("Frame", nil, f, template)
     skin(d)
     ui.detail = d
-    d:SetPoint("TOPLEFT", 10, -370)
+    d:SetPoint("TOPLEFT", 10, -405)
     d:SetPoint("BOTTOMRIGHT", -10, 10)
     d.title = label(d, "GameFontNormal", 590)
     d.title:SetPoint("TOPLEFT", 9, -8)
@@ -453,13 +519,15 @@ local function createPanel()
     skin(ui.menu, true)
     ui.menu:Hide()
     f:SetScript("OnHide", function()
+        if ns.InventorySort:IsRunning() then ns.InventorySort:Stop() end
+        ui.sortMessage = nil
         ui.menu:Hide()
         search:ClearFocus()
         ui.items, ui.current, ui.selection = nil, nil, nil
         if ui.clock then ui.clock:Cancel(); ui.clock = nil end
     end)
     f:SetScript("OnShow", function()
-        local scale = math.min(1, (UIParent:GetWidth()-12)/630, (UIParent:GetHeight()-12)/530)
+        local scale = math.min(1, (UIParent:GetWidth()-12)/630, (UIParent:GetHeight()-12)/565)
         if scale > 0 then f:SetScale(scale) end
         refresh()
         if C_Timer and C_Timer.NewTicker then
@@ -489,6 +557,13 @@ function ns:RefreshInventoryMarket()
         ui.items = nil
         events:SetScript("OnUpdate", redraw)
     end
+end
+
+function ns:OnInventorySortChanged()
+    if not ui.frame or not ui.frame:IsShown() then return end
+    ui.sortMessage = self.InventorySort:GetStatus()
+    updateSortState()
+    self:RefreshInventoryMarket()
 end
 
 local launchers = {}
@@ -524,7 +599,7 @@ local function bagButton(parent)
     end
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText("Organizador de inventario")
+        GameTooltip:SetText("Bolsas de RutaXP")
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", GameTooltip_Hide)
@@ -545,9 +620,9 @@ events:SetScript("OnEvent", function(_, event)
             bagButton(ContainerFrameCombinedBags)
             bagButton(ContainerFrame1)
         end
-        if event == "PLAYER_REGEN_ENABLED" and ui.sortBags then ui.sortBags:SetEnabled(true) end
+        if event == "PLAYER_REGEN_ENABLED" and ui.frame and ui.frame:IsShown() then updateSortState() end
     elseif event == "PLAYER_REGEN_DISABLED" then
-        if ui.sortBags then ui.sortBags:SetEnabled(false) end
+        if ui.frame and ui.frame:IsShown() then updateSortState() end
     elseif event == "GLOBAL_MOUSE_DOWN" then
         if ui.menu and ui.menu:IsVisible() and not ui.menu:IsMouseOver() and not ui.menu.anchor:IsMouseOver() then ui.menu:Hide() end
     elseif ui.frame and ui.frame:IsShown() then
