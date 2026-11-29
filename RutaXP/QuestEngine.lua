@@ -187,7 +187,7 @@ local function getGuideLayout(self, guide)
             if q and goal.title then cached.titles[q] = goal.title end
             if q and (authoredGroup(goal.group) or authoredGroup(step.group)) then cached.groupQuests[q] = true end
             local kind = goal.t or goal.action
-            if goal.collectThenDeliver and q then
+            if (goal.collectThenDeliver or goal.directTurninFor) and q then
                 cached.collections = cached.collections or {}
                 cached.collections[q] = cached.collections[q] or {}
                 cached.collections[q][kind] = goal
@@ -436,6 +436,7 @@ end
 local function questWorkReason(goal, id)
     local complete = read(C_QuestLog and C_QuestLog.IsComplete, id)
     if complete == true then return "Objetivos completados" end
+    if goal.creditFromBags and itemCount(goal.item) >= goal.count then return "Objetos reunidos" end
     local oi = goal.oi or goal.objective or goal.workForObjective
     if oi then
         local objectives = read(C_QuestLog and C_QuestLog.GetQuestObjectives, id)
@@ -465,6 +466,70 @@ local function collectionPhase(pair, id)
         if finished == true or (finiteNumber(count) and count >= work.count) then return pair.turnin end
     end
     return work
+end
+
+-- Some repeatable exchanges have no acceptance or quest-log entry. They
+-- start an encounter for another quest only when the player pays the NPC.
+function ns:ObserveDirectTurnin(event, id)
+    local payments = self.char.directTurnins
+    for exchange, payment in pairs(payments or {}) do
+        if payment.parent == id then payments[exchange] = nil end
+    end
+    if event ~= "QUEST_TURNED_IN" then return end
+    local guide = self.guides[self.char.activeGuide]
+    local layout = guide and getGuideLayout(self, guide)
+    local pair = layout and layout.collections and layout.collections[id]
+    local delivery = pair and pair.turnin
+    local now = delivery and delivery.retryAfter and (read(GetServerTime) or read(time))
+    if now and delivery.directTurninFor then
+        self.char.directTurnins = payments or {}
+        self.char.directTurnins[id] = {parent=delivery.directTurninFor, expires=now + delivery.retryAfter}
+    end
+end
+
+local function directItemCount(self, goal)
+    local have = itemCount(goal.item)
+    if self:IsQuestActive(goal.quest) then
+        local rows = read(C_QuestLog and C_QuestLog.GetQuestObjectives, goal.quest)
+        local obj = rows and rows[goal.oi or 1]
+        local finished, credit = read(function() return obj.finished, obj.numFulfilled end)
+        if finished == true or read(C_QuestLog and C_QuestLog.IsComplete, goal.quest) == true then
+            have = goal.count
+        elseif finiteNumber(credit) then have = math.max(have, credit) end
+    end
+    return math.min(have, goal.count)
+end
+
+local function visibleObjectives(self, goal, id)
+    if goal.directTurninFor then
+        local have = directItemCount(self, goal)
+        return {{text=goal.itemName .. ": " .. have .. "/" .. goal.count,
+            numFulfilled=have, numRequired=goal.count, finished=have >= goal.count}}
+    end
+    return id and read(C_QuestLog and C_QuestLog.GetQuestObjectives, id)
+end
+
+local function directTurninStatus(self, goal, pair)
+    local parent = goal.directTurninFor
+    local parentState = self.GetLiveQuestState(parent)
+    if parentState == "delivered" or parentState == "ready" or itemCount(goal.resultItem) > 0 then
+        return "done", "El objetivo de la misión principal ya está completado"
+    end
+    local payment = self.char.directTurnins and self.char.directTurnins[goal.quest]
+    if payment and payment.parent == parent then
+        local now = read(GetServerTime) or read(time)
+        if now and now < payment.expires then return "done", "Objetos entregados para iniciar el encuentro" end
+    end
+    if parentState ~= "carried" and not self:IsQuestActive(goal.quest) then
+        if parentState == "missing" then return "skip", "La misión principal no está en tu diario" end
+        return "blocked", "Esperando al diario de misiones"
+    end
+    local work = goal.t == "collect" and goal or (pair and pair.collect)
+    if not work then return "blocked", "Falta el objetivo de recogida de esta entrega" end
+    local ready = directItemCount(self, work) >= work.count
+    if goal.t == "collect" and ready then return "done", "Objetos reunidos" end
+    if ready then return "active", "Entrega los objetos al personaje" end
+    return "active", "Reúne los objetos para la entrega", nil, work
 end
 
 local function questLabel(layout, id, fallback)
@@ -763,11 +828,11 @@ function ns:GetGoalStatus(goal, step, state, index, guide, includeGroup)
     end
     if not id and (not goal.workForQuest or goal.workVisit) and (action == "fly" or action == "goto" or action == "hearth") and self.IsTravelServiceComplete
         and self:IsTravelServiceComplete(guide, stepIndex, index) then return "done", "Llegada confirmada" end
-    if id and self:IsQuestDelivered(id) then return "done", "Misión entregada" end
+    if id and not goal.directTurninFor and self:IsQuestDelivered(id) then return "done", "Misión entregada" end
     local onQuest = id and self:IsQuestActive(id)
     local pair = goal.collectThenDeliver and layout and layout.collections and layout.collections[id]
     local linked = onQuest and pair and pair.collect and pair.turnin
-    local workDone = not linked and id and action ~= "accept" and action ~= "turnin" and questWorkReason(goal, id)
+    local workDone = not linked and not goal.directTurninFor and id and action ~= "accept" and action ~= "turnin" and questWorkReason(goal, id)
     -- Actual acceptance/objective credit supersedes an earlier manual skip.
     if onQuest and action == "accept" then return "done", "Aceptada" end
     if onQuest and workDone then return "done", workDone end
@@ -785,6 +850,9 @@ function ns:GetGoalStatus(goal, step, state, index, guide, includeGroup)
         -- their navigation effect without claiming that a quest was done.
         if id then return "skip", "Omitido manualmente (versión anterior)" end
         return "done", "Confirmado manualmente"
+    end
+    if goal.directTurninFor then
+        return directTurninStatus(self, goal, layout and layout.collections and layout.collections[id])
     end
     if action == "note" and not goal.workForQuest then
         if hasOnlyNotes(self, step) then return "manual", "Confirma tras leer la nota" end
@@ -1241,7 +1309,7 @@ function ns:GetGoalTitle(goal, includeQuestTitle)
     if action == "train" and goal.class then title = "de tu clase" end
     local verb = goal.instructionVerb
     if not verb and action == "kill" and type(goal.note) == "string" and goal.note:match("^Habla con ") then verb = "Habla con" end
-    local full = (verb or verbs[action] or action or "Objetivo") .. (title and (": " .. title) or "")
+    local full = goal.displayTitle or ((verb or verbs[action] or action or "Objetivo") .. (title and (": " .. title) or ""))
     if includeQuestTitle then return full, questTitle end
     return full
 end
@@ -1421,7 +1489,7 @@ function ns:GetStepGoalItems(step, state)
                     if npcName and not goal.instructionAsHint and not (action == "accept" and goal.item) then subLines[#subLines + 1] = "Habla con " .. npcName end
                 else
                     local hasLiveObj = false
-                    objectives = id and read(C_QuestLog and C_QuestLog.GetQuestObjectives, id)
+                    objectives = visibleObjectives(self, goal, id)
                     for oi, objective in ipairs(objectives or {}) do
                         if objective.text and objective.finished ~= true and (not goal.oi or goal.oi == oi) then
                             subLines[#subLines + 1] = objective.text
@@ -1529,7 +1597,7 @@ function ns:GetObjectives(step)
                     if npcName and not goal.instruction then lines[#lines + 1] = "   |cff8ec5ffHabla con: " .. npcName .. "|r" end
                     if action ~= "accept" and action ~= "turnin" then
                         local id = goal.quest or goal.questID
-                        local objectives = id and read(C_QuestLog and C_QuestLog.GetQuestObjectives, id)
+                        local objectives = visibleObjectives(self, goal, id)
                         local hasLiveObj = false
                         for oi, objective in ipairs(objectives or {}) do
                             if objective.text and (not goal.oi or goal.oi == oi) then
@@ -1759,14 +1827,14 @@ end
 -- Auto-accept & Auto-turnin (RestedXP style)
 ---------------------------------------------------------------------------
 
-local function currentQuestIndex(self, action, questID)
+local function currentQuestIndex(self, action, questID, directOnly)
     if self.GetGuideTravel and self:GetGuideTravel() then return end
     if not finiteNumber(questID) or questID <= 0 then return end
     local guide, step, state = self:GetCurrent()
     if not guide or not step or not state or state.review or not self:MatchesConditions(step.only) then return end
     -- Current, unblocked objectives always take priority in an NPC menu.
     for index, row in ipairs(step.goals or { step }) do
-        if (row.quest or row.questID) == questID then
+        if (row.quest or row.questID) == questID and (not directOnly or row.directTurninFor) then
             local goal, status = self:GetActionableGoal(row, step, state, index)
             if (goal.t or goal.action) == action and status == "active" then return index end
         end
@@ -1822,7 +1890,7 @@ local function selectAvailable(self, count, getOffer, selectOffer)
         and stop.goal.npc == self:GetQuestContactNPC() and stop.goal.quest
     for i = 1, count do
         local id, selection = getOffer(i)
-        local goal = currentQuestIndex(self, "accept", id)
+        local goal = currentQuestIndex(self, "accept", id) or currentQuestIndex(self, "turnin", id, true)
         local step = -1 -- A current-step pickup precedes every future offer.
         if not goal and id and self.DungeonPlanner and self.DungeonPlanner:Wants("accept",id) then
             step,goal = 0,i

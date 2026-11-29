@@ -222,6 +222,9 @@ def scan_order(guides, events):
                         qid, action, goal = event["questID"], event["action"], event["data"]
                         if not qid:
                             continue
+                        # A direct offering is available while its parent is in the
+                        # journal. It has no separate acceptance before its work.
+                        required_accept = goal.get("directTurninFor", qid)
                         if action == "accept":
                             future = [(n, e) for n, e in by_quest[qid] if n > i]
                             delivery = next((n for n, e in future if e["action"] == "turnin"), None)
@@ -249,13 +252,13 @@ def scan_order(guides, events):
                                 add("ordered_closed_branch", event, persona, path_index, closedBy=closed)
                             accepted[qid] = event
                         elif action == "turnin":
-                            if qid not in accepted:
+                            if required_accept not in accepted:
                                 add("turnin_without_accept", event, persona, path_index)
-                            elif accepted[qid]["guideID"] != event["guideID"]:
+                            elif accepted[required_accept]["guideID"] != event["guideID"]:
                                 key = (event["guideID"], event["step"], event["goal"])
-                                carried.setdefault(key, {**reference(event), "acceptedAt": reference(accepted[qid])})
+                                carried.setdefault(key, {**reference(event), "acceptedAt": reference(accepted[required_accept])})
                             done[qid] = event
-                        elif qid not in accepted and not goal.get("workForQuest"):
+                        elif required_accept not in accepted and not goal.get("workForQuest"):
                             # The runtime skips conditional auxiliary work with an empty journal.
                             add("work_before_accept", event, persona, path_index)
     return {"modeledScenarios": scenarios, "paths": paths, "guideLinkCycles": cycles, "danglingNext": dangling,

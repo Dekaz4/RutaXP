@@ -82,6 +82,11 @@ class PersonalSuiteVerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "alliance/30-40/05-arathi-highlands differs"):
             self.check()
 
+    def test_rejects_unbagwa_changes_in_a_pre_ritual_suite(self):
+        self.files["RutaXP.toc"] = self.files["RutaXP.toc"].replace(self.version_line, "## Version: 1.2.30")
+        with self.assertRaisesRegex(ValueError, "alliance/40-50/01-stranglethorn-vale differs"):
+            self.check()
+
     def test_rejects_changes_to_arathi_giver(self):
         heading = "Phin Odelic · Costasur"
         self.assertEqual(self.files["Leveling.lua"].count(heading), 1)

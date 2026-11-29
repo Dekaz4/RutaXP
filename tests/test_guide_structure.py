@@ -188,6 +188,11 @@ class GuideStructureAuditTests(unittest.TestCase):
         expected_actions["boat"] += 1
         # A player who meets Thorsen on the road can deliver at the return to Rebel Camp.
         expected_actions["turnin"] += 1
+        # The repeatable exchange has no pickup. The Alliance row gives a hint,
+        # while the Horde row points straight to the gorillas.
+        expected_actions["accept"] -= 2
+        expected_actions["note"] += 1
+        expected_actions["collect"] += 1
         self.assertEqual(report["scope"]["actions"], expected_actions)
         coverage = report["workCoverage"]
         self.assertEqual(coverage["sourceQuestsWithObjectives"], 48)

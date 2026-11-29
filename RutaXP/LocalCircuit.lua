@@ -385,9 +385,8 @@ function Circuit:Choose(guide, step, state, base, baseIndex, baseStatus)
         or not ns.GetGoalWaypoint or not ns.GetPlayerWorldPosition or not ns.GetWaypointWorldPosition
         or base.navigationMode or read(IsInInstance) or read(UnitOnTaxi, "player")
         or read(UnitIsDeadOrGhost, "player") then return end
-    -- Honour the existing explicit pair: getting the last shard sends the
-    -- character to its recipient even if unrelated work remains nearby.
-    if base.collectThenDeliver and base.t == "turnin" then return end
+    -- Keep the destination through direct exchanges and their ensuing encounters.
+    if base.directTurninFor or base.creditFromBags or (base.collectThenDeliver and base.t == "turnin") then return end
     local now = read(GetTime)
     local level = read(UnitLevel,"player")
     local map = read(C_Map and C_Map.GetBestMapForUnit, "player")

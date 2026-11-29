@@ -37,20 +37,28 @@ end
 -- The reverse list in each chapter also covers unaccepted quests and manual errands.
 local indexed = setmetatable({}, {__mode = "k"})
 local itemsByQuest = {}
+local exchangesByItem = {}
 
 local function addReference(byItem, guide, stepIndex, step, goal, rawID)
     local id = tonumber(rawID)
     if not id or id <= 0 then return end
-    local quest = goal.quest or goal.questID or goal.detourQuest
+    local quest = goal.directTurninFor or goal.quest or goal.questID or goal.detourQuest
+    local resultItem = goal.directTurninFor and goal.resultItem
     if quest and not guide.temporary and not guide.recovery then
         local items = itemsByQuest[quest] or {}
         itemsByQuest[quest] = items
-        items[id] = true
+        if resultItem then
+            local exchanges = exchangesByItem[id] or {}
+            exchangesByItem[id] = exchanges
+            exchanges[quest] = resultItem
+        else
+            items[id] = true
+        end
     end
     local refs = byItem[id] or {}
     byItem[id] = refs
     refs[#refs + 1] = {step = stepIndex, quest = quest, title = goal.title or step.title,
-        stepOnly = step.only, goalOnly = goal.only}
+        stepOnly = step.only, goalOnly = goal.only, resultItem = resultItem}
 end
 
 local function indexGuide(guide)
@@ -228,9 +236,23 @@ if CreateFrame then
     events:SetScript("OnEvent", function() journal = nil end)
 end
 
+local function needsExchange(quest, result)
+    local count = read(C_Item and C_Item.GetItemCount, result, false) or read(GetItemCount, result, false)
+    return (not count or count == 0) and read(C_QuestLog and C_QuestLog.IsComplete, quest) ~= true
+end
+
+local function activeExchangeNeed(log, id)
+    local exchanges = exchangesByItem[id]
+    if not exchanges then return end
+    for quest, result in pairs(exchanges) do
+        if log.quests[quest] and needsExchange(quest, result) then return log.quests[quest].title end
+    end
+end
+
 local function guideNeed(refs, id, cursor)
     for _, ref in ipairs(refs and refs[id] or {}) do
         if ref.step >= cursor and (not ref.quest or not ns.IsQuestDelivered or not ns:IsQuestDelivered(ref.quest))
+            and (not ref.resultItem or needsExchange(ref.quest, ref.resultItem))
             and (not ref.stepOnly or ns:MatchesConditions(ref.stepOnly))
             and (not ref.goalOnly or ns:MatchesConditions(ref.goalOnly)) then
             return ref.title or "tu ruta"
@@ -302,7 +324,7 @@ local function saleAdvice(row, reason, junk)
 end
 
 local function advise(row, log, refs, cursor)
-    local needed = log.byID[row.itemID] or log.byName[row.name]
+    local needed = log.byID[row.itemID] or log.byName[row.name] or activeExchangeNeed(log, row.itemID)
     local quest = needed or row.questItem or row.classID == 12 or row.bindType == 4
     local future = guideNeed(refs, row.itemID, cursor)
     local greyJunk = row.quality == 0 and row.classID == 15 and row.subclassID == 0

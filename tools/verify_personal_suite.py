@@ -19,7 +19,7 @@ else:
 MODULES = ("OpenMap", "ForeverDungeonJournal")
 # Hash the original v0.7.36 catalog with each reviewed chapter reduced to its
 # header, preserving chapter order. Pin each chapter body for its release.
-UNCHANGED_GUIDES_HASH = "98e97b7d25fc108833520029f0a63899e943121a6e8d578e831298801782f338"
+UNCHANGED_GUIDES_HASH = "f096bc09d93b1728cc1062e95536b40669dcd9e601460a52e2d945aa85332efb"
 CHAPTER_HASHES = {
     "forever/alliance/30-40/04-stranglethorn-vale": (
         ((1, 2, 16), "014155fe8bbf89da889316cf3aa1f60b8f2ea3eff7e0313fc1e96dfe5efa47ac"),  # Singing Blue Shards
@@ -33,6 +33,14 @@ CHAPTER_HASHES = {
     "forever/alliance/30-40/05-arathi-highlands": (
         ((1, 2, 24), "c6dc92dc7eb53288cff3ad27bb93d119500ce3bb6c4ba3e1dfffed189d6263d0"),  # Phin / Quae
         ((0, 0, 0), "d1e0adb53901aa72bf8475cf44d5d88a5faa86ee364c7686a2dbc99f5e07b107"),
+    ),
+    "forever/alliance/40-50/01-stranglethorn-vale": (
+        ((1, 2, 31), "419dc6e403f7ea3edb25c2355ed5343b8f391cd188dc01b8181b51afbf559dd4"),  # Unbagwa
+        ((0, 0, 0), "f0b4426ced9a279a351cad65425f30770700a321d2fc519d161e6b024aaba80d"),
+    ),
+    "forever/horde/40-50/01-stranglethorn-vale": (
+        ((1, 2, 31), "d7028356c4d71e4c3a965fb3f0fda0ddefc638bce2a715e4a196d48a150a6852"),  # Unbagwa
+        ((0, 0, 0), "25f1d312bc9d4e319d5d0ea767082a102689f48db99814f3197ab9a1634f827f"),
     ),
 }
 ORIGINAL_ASSET = re.compile(r"Interface[/\\]+AddOns[/\\]+(?:OpenMap|ForeverDungeonJournal|RXPGuides)[/\\]", re.I)

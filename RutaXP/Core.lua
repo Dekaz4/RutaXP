@@ -401,6 +401,9 @@ ns.events:SetScript("OnEvent", function(_, event, first, second)
             local questID = second or first
             ns.turnedIn[questID] = nil -- Una nueva aceptación inicia otra repetición.
         end
+        if ns.ObserveDirectTurnin and (event == "QUEST_TURNED_IN" or event == "QUEST_ACCEPTED" or event == "QUEST_REMOVED") then
+            ns:ObserveDirectTurnin(event, event == "QUEST_ACCEPTED" and (second or first) or first)
+        end
         ns:Sync()
     end
 end)

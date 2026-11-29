@@ -172,7 +172,8 @@ def apply_guide_overrides(document: dict[str, Any], path: Path) -> list[str]:
 ROUTE_FIELDS = ("t", "quest", "oi", "item", "count", "pre", "preAll", "closedBy", "chainStarted", "only", "optional",
                 "optionalWhenOffered", "minLevel", "maxLevel", "level", "n", "class", "group", "order",
                 "profLine", "profRank", "profName", "requiresSkill", "departure", "departureLand", "arrival", "arrivalDock",
-                "stopover", "arrivalAlternatives", "visitQuest", "requiredTravel")
+                "stopover", "arrivalAlternatives", "visitQuest", "requiredTravel",
+                "directTurninFor", "resultItem", "creditFromBags", "retryAfter")
 
 
 def route_shape(guide: dict[str, Any]) -> str:
@@ -424,7 +425,10 @@ def apply_guide_revisions(document: dict[str, Any], path: Path) -> list[str]:
                 raise ValueError("Revision goal selector changed: " + revision["id"])
             for goal in goals:
                 for key in patch.get("unset", []):
-                    if key not in ROUTE_FIELDS or key not in goal:
+                    # Changing a contact into an inventory objective or a note
+                    # also retires its NPC, position and old quest-level label.
+                    contact_fields = ("npc", "npcName", "map", "x", "y", "z", "f", "qlvl")
+                    if (key not in ROUTE_FIELDS and key not in contact_fields) or key not in goal:
                         raise ValueError("Revision cannot remove an unexpected field: " + revision["id"])
                     del goal[key]
                 goal.update(copy.deepcopy(patch["set"]))

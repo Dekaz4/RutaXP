@@ -153,6 +153,27 @@ def original_order(document):
     posters[0].update(object=142122, x=66.82, y=22.29, z=8)
     revisions = json.loads((SOURCE / "guide_revisions.json").read_text(encoding="utf-8"))["revisions"]
     guides = {guide["id"]: guide for guide in result["guides"]}
+    # Undo the two reviewed ritual revisions before moving older Booty Bay
+    # visits back into the pinned source's original order.
+    for faction, first, farm, ritual, old_farm_point in (
+        ("alliance", (26, 2), (26, 3), 27, (35.09, 60.75)),
+        ("horde", (10, 1), (11, 2), 12, (34.4, 62.52)),
+    ):
+        steps = guides[f"forever/{faction}/40-50/01-stranglethorn-vale"]["steps"]
+        former_pickup = steps[first[0] - 1]["goals"][first[1] - 1]
+        fangs = steps[farm[0] - 1]["goals"][farm[1] - 1]
+        offering, heart = steps[ritual - 1]["goals"]
+        if (fangs["directTurninFor"], fangs["item"], fangs["count"], offering["npc"],
+                offering["resultItem"], heart["creditFromBags"]) != (348, 2799, 10, 1449, 2797, True):
+            raise AssertionError("The reviewed Unbagwa offering changed")
+        former_pickup.clear()
+        former_pickup.update(t="accept", quest=349, npc=1449, minLevel=32, map=1434,
+                             x=35.27, y=60.41, z=44.6, f="e")
+        fangs.update(x=old_farm_point[0], y=old_farm_point[1])
+        for row in (fangs, offering):
+            for field in ("count", "resultItem", "directTurninFor"):
+                del row[field]
+        del offering["item"], offering["retryAfter"], heart["creditFromBags"]
     # In 1.2.16 both Shards objectives moved to the northwestern basilisk camp.
     # The pre-enrichment audit records a different authored point for each faction.
     for guide_id, (old_x, old_y) in {

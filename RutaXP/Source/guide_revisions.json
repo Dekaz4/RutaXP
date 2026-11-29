@@ -18718,6 +18718,667 @@
           }
         }
       }
+    },
+    {
+      "id": "stranglethorn-unbagwa-alliance-4",
+      "guideID": "forever/alliance/40-50/01-stranglethorn-vale",
+      "previousRevision": 3,
+      "revision": 4,
+      "sourceShape": "7198e582742faecbdd9c1468fa875f19c4dfe782809ed0c9c0d063aa4987bc9a",
+      "resultShape": "4a210bd5940aef7dd9379e7b97cb49d21be1a5912643dded8af765e646a69d78",
+      "previousGoalCounts": [
+        4,
+        2,
+        2,
+        4,
+        1,
+        2,
+        3,
+        1,
+        1,
+        2,
+        14,
+        2,
+        3,
+        1,
+        2,
+        5,
+        5,
+        2,
+        16,
+        3,
+        8,
+        5,
+        4,
+        5,
+        1,
+        3,
+        2,
+        8,
+        2,
+        2,
+        1,
+        1,
+        1,
+        2,
+        2,
+        8,
+        12,
+        2,
+        2,
+        2,
+        2,
+        1,
+        2,
+        3,
+        2,
+        1,
+        3,
+        3,
+        4,
+        2,
+        2
+      ],
+      "firstAffectedStep": 26,
+      "retiredRecoveryQuestIDs": [
+        349
+      ],
+      "steps": [
+        {
+          "sourceStep": 1
+        },
+        {
+          "sourceStep": 2
+        },
+        {
+          "sourceStep": 3
+        },
+        {
+          "sourceStep": 4
+        },
+        {
+          "sourceStep": 5
+        },
+        {
+          "sourceStep": 6
+        },
+        {
+          "sourceStep": 7
+        },
+        {
+          "sourceStep": 8
+        },
+        {
+          "sourceStep": 9
+        },
+        {
+          "sourceStep": 10
+        },
+        {
+          "sourceStep": 11
+        },
+        {
+          "sourceStep": 12
+        },
+        {
+          "sourceStep": 13
+        },
+        {
+          "sourceStep": 14
+        },
+        {
+          "sourceStep": 15
+        },
+        {
+          "sourceStep": 16
+        },
+        {
+          "sourceStep": 17
+        },
+        {
+          "sourceStep": 18
+        },
+        {
+          "sourceStep": 19
+        },
+        {
+          "sourceStep": 20
+        },
+        {
+          "sourceStep": 21
+        },
+        {
+          "sourceStep": 22
+        },
+        {
+          "sourceStep": 23
+        },
+        {
+          "sourceStep": 24
+        },
+        {
+          "sourceStep": 25
+        },
+        {
+          "sourceStep": 26,
+          "set": {
+            "title": "Gorilas del Valle del Velo de Bruma",
+            "note": "Los gorilas viejos del valle también sueltan las tripas que pide Trémulo."
+          }
+        },
+        {
+          "sourceStep": 27,
+          "set": {
+            "note": "Quédate junto a Unbagwa y defiéndelo de los gorilas hasta que aparezca Mokk el Salvaje."
+          }
+        },
+        {
+          "sourceStep": 28
+        },
+        {
+          "sourceStep": 29
+        },
+        {
+          "sourceStep": 30
+        },
+        {
+          "sourceStep": 31
+        },
+        {
+          "sourceStep": 32
+        },
+        {
+          "sourceStep": 33
+        },
+        {
+          "sourceStep": 34
+        },
+        {
+          "sourceStep": 35
+        },
+        {
+          "sourceStep": 36
+        },
+        {
+          "sourceStep": 37
+        },
+        {
+          "sourceStep": 38
+        },
+        {
+          "sourceStep": 39
+        },
+        {
+          "sourceStep": 40
+        },
+        {
+          "sourceStep": 41
+        },
+        {
+          "sourceStep": 42
+        },
+        {
+          "sourceStep": 43
+        },
+        {
+          "sourceStep": 44
+        },
+        {
+          "sourceStep": 45
+        },
+        {
+          "sourceStep": 46
+        },
+        {
+          "sourceStep": 47
+        },
+        {
+          "sourceStep": 48
+        },
+        {
+          "sourceStep": 49
+        },
+        {
+          "sourceStep": 50
+        },
+        {
+          "sourceStep": 51
+        }
+      ],
+      "goalChanges": [
+        {
+          "match": {
+            "t": "collect",
+            "quest": 349
+          },
+          "count": 1,
+          "set": {
+            "note": "Caza gorilas en las laderas al norte de la salida de Bahía del Botín.",
+            "x": 31.15,
+            "y": 67.93,
+            "spots": [
+              {
+                "x": 32.33,
+                "y": 68.43
+              },
+              {
+                "x": 33.54,
+                "y": 67.02
+              },
+              {
+                "x": 31.43,
+                "y": 65.37
+              },
+              {
+                "x": 33.48,
+                "y": 65.45
+              },
+              {
+                "x": 33.51,
+                "y": 63.62
+              },
+              {
+                "x": 34.4,
+                "y": 62.52
+              }
+            ],
+            "directTurninFor": 348,
+            "resultItem": 2797,
+            "count": 10,
+            "displayTitle": "Reúne 10 colmillos de gorila",
+            "fromKind": "npc",
+            "from": "Gorila del Valle Velo de Bruma viejo"
+          }
+        },
+        {
+          "match": {
+            "t": "turnin",
+            "quest": 349
+          },
+          "count": 1,
+          "set": {
+            "note": "Entra en la cueva del Cubil del Espíritu y entrega los 10 colmillos para iniciar la invocación.",
+            "directTurninFor": 348,
+            "resultItem": 2797,
+            "item": 2799,
+            "itemName": "Colmillo de gorila",
+            "count": 10,
+            "displayTitle": "Entrega 10 colmillos a Unbagwa",
+            "retryAfter": 1200
+          }
+        },
+        {
+          "match": {
+            "t": "collect",
+            "quest": 348
+          },
+          "count": 1,
+          "set": {
+            "note": "Si falla la invocación, reúne otros 10 colmillos y vuelve a hablar con Unbagwa.",
+            "creditFromBags": true,
+            "displayTitle": "Recoge el corazón de Mokk"
+          }
+        },
+        {
+          "match": {
+            "t": "accept",
+            "quest": 349
+          },
+          "count": 1,
+          "set": {
+            "t": "note",
+            "title": "Colmillos para el ritual",
+            "note": "Guarda los colmillos para el ritual de Unbagwa."
+          },
+          "unset": [
+            "minLevel",
+            "quest",
+            "npc",
+            "npcName",
+            "map",
+            "x",
+            "y",
+            "z",
+            "f",
+            "qlvl"
+          ]
+        }
+      ],
+      "evidence": {
+        "sourceFile": "data/Forever/foreverQuestDB.lua",
+        "sourceUrl": "https://github.com/Questie/QuestieDB/blob/e1652ce62113c152da682baf2d6fb85f1396bcfb/data/Forever/foreverQuestDB.lua#L385-L386",
+        "sourceSha256": "621d4a1670232c047e7d171d8f1fdbd31581458935ee59dd70836016838dc942",
+        "spawns": "https://guide.wow4ever.se/en/npc/1557",
+        "quest": "https://guide.wow4ever.se/en/quests/349",
+        "reason": "Fin Fizqueta pide el corazón de Mokk en la misión 348. Unbagwa recibe diez colmillos en la entrega repetible 349 para invocarlo. Los gorilas viejos del Valle del Velo de Bruma sueltan los colmillos."
+      }
+    },
+    {
+      "id": "stranglethorn-unbagwa-horde-2",
+      "guideID": "forever/horde/40-50/01-stranglethorn-vale",
+      "previousRevision": 1,
+      "revision": 2,
+      "sourceShape": "d2eb6ac811e8e9c07ed3f3d0e47e277010e1ef09f2354ad01c0718eba9302978",
+      "resultShape": "88fd91ab52eedcb9ccaed05b2b17ab8b8dd37ae6714775e385e34ba402871421",
+      "previousGoalCounts": [
+        1,
+        1,
+        10,
+        2,
+        7,
+        5,
+        4,
+        5,
+        1,
+        1,
+        2,
+        2,
+        1,
+        1,
+        6,
+        1,
+        2,
+        4,
+        1,
+        3,
+        10,
+        6,
+        8,
+        1,
+        1,
+        4,
+        3,
+        1,
+        1,
+        1,
+        3,
+        1,
+        2,
+        3,
+        1,
+        1,
+        2,
+        2,
+        1,
+        1
+      ],
+      "firstAffectedStep": 10,
+      "retiredRecoveryQuestIDs": [
+        349
+      ],
+      "steps": [
+        {
+          "sourceStep": 1
+        },
+        {
+          "sourceStep": 2
+        },
+        {
+          "sourceStep": 3
+        },
+        {
+          "sourceStep": 4
+        },
+        {
+          "sourceStep": 5
+        },
+        {
+          "sourceStep": 6
+        },
+        {
+          "sourceStep": 7
+        },
+        {
+          "sourceStep": 8
+        },
+        {
+          "sourceStep": 9
+        },
+        {
+          "sourceStep": 10,
+          "set": {
+            "title": "Colmillos para Unbagwa",
+            "note": "Desde la salida de Bahía del Botín, sigue hacia el norte hasta los gorilas."
+          }
+        },
+        {
+          "sourceStep": 11,
+          "set": {
+            "title": "Gorilas del Valle del Velo de Bruma",
+            "note": "Los gorilas viejos del valle también sueltan las tripas que pide Trémulo."
+          }
+        },
+        {
+          "sourceStep": 12,
+          "set": {
+            "title": "El ritual de Unbagwa",
+            "note": "Quédate junto a Unbagwa y defiéndelo de los gorilas hasta que aparezca Mokk el Salvaje."
+          }
+        },
+        {
+          "sourceStep": 13
+        },
+        {
+          "sourceStep": 14
+        },
+        {
+          "sourceStep": 15
+        },
+        {
+          "sourceStep": 16
+        },
+        {
+          "sourceStep": 17
+        },
+        {
+          "sourceStep": 18
+        },
+        {
+          "sourceStep": 19
+        },
+        {
+          "sourceStep": 20
+        },
+        {
+          "sourceStep": 21
+        },
+        {
+          "sourceStep": 22
+        },
+        {
+          "sourceStep": 23
+        },
+        {
+          "sourceStep": 24
+        },
+        {
+          "sourceStep": 25
+        },
+        {
+          "sourceStep": 26
+        },
+        {
+          "sourceStep": 27
+        },
+        {
+          "sourceStep": 28
+        },
+        {
+          "sourceStep": 29
+        },
+        {
+          "sourceStep": 30
+        },
+        {
+          "sourceStep": 31
+        },
+        {
+          "sourceStep": 32
+        },
+        {
+          "sourceStep": 33
+        },
+        {
+          "sourceStep": 34
+        },
+        {
+          "sourceStep": 35
+        },
+        {
+          "sourceStep": 36
+        },
+        {
+          "sourceStep": 37
+        },
+        {
+          "sourceStep": 38
+        },
+        {
+          "sourceStep": 39
+        },
+        {
+          "sourceStep": 40
+        }
+      ],
+      "goalChanges": [
+        {
+          "match": {
+            "t": "collect",
+            "quest": 349
+          },
+          "count": 1,
+          "set": {
+            "x": 31.15,
+            "y": 67.93,
+            "spots": [
+              {
+                "x": 32.33,
+                "y": 68.43
+              },
+              {
+                "x": 33.54,
+                "y": 67.02
+              },
+              {
+                "x": 31.43,
+                "y": 65.37
+              },
+              {
+                "x": 33.48,
+                "y": 65.45
+              },
+              {
+                "x": 33.51,
+                "y": 63.62
+              },
+              {
+                "x": 34.4,
+                "y": 62.52
+              }
+            ],
+            "directTurninFor": 348,
+            "resultItem": 2797,
+            "count": 10,
+            "displayTitle": "Reúne 10 colmillos de gorila",
+            "fromKind": "npc",
+            "note": "Caza gorilas en las laderas al norte de la salida de Bahía del Botín.",
+            "from": "Gorila del Valle Velo de Bruma viejo"
+          }
+        },
+        {
+          "match": {
+            "t": "turnin",
+            "quest": 349
+          },
+          "count": 1,
+          "set": {
+            "directTurninFor": 348,
+            "resultItem": 2797,
+            "item": 2799,
+            "itemName": "Colmillo de gorila",
+            "count": 10,
+            "displayTitle": "Entrega 10 colmillos a Unbagwa",
+            "note": "Entra en la cueva del Cubil del Espíritu y entrega los 10 colmillos para iniciar la invocación.",
+            "retryAfter": 1200
+          }
+        },
+        {
+          "match": {
+            "t": "collect",
+            "quest": 348
+          },
+          "count": 1,
+          "set": {
+            "creditFromBags": true,
+            "displayTitle": "Recoge el corazón de Mokk",
+            "note": "Si falla la invocación, reúne otros 10 colmillos y vuelve a hablar con Unbagwa."
+          }
+        },
+        {
+          "match": {
+            "t": "accept",
+            "quest": 349
+          },
+          "count": 1,
+          "set": {
+            "t": "collect",
+            "oi": 1,
+            "item": 2799,
+            "itemName": "Colmillo de gorila",
+            "x": 31.15,
+            "y": 67.93,
+            "spots": [
+              {
+                "x": 32.33,
+                "y": 68.43
+              },
+              {
+                "x": 33.54,
+                "y": 67.02
+              },
+              {
+                "x": 31.43,
+                "y": 65.37
+              },
+              {
+                "x": 33.48,
+                "y": 65.45
+              },
+              {
+                "x": 33.51,
+                "y": 63.62
+              },
+              {
+                "x": 34.4,
+                "y": 62.52
+              }
+            ],
+            "spread": true,
+            "directTurninFor": 348,
+            "resultItem": 2797,
+            "count": 10,
+            "displayTitle": "Reúne 10 colmillos de gorila",
+            "fromKind": "npc",
+            "note": "Caza gorilas en las laderas al norte de la salida de Bahía del Botín.",
+            "from": "Gorila del Valle Velo de Bruma viejo"
+          },
+          "unset": [
+            "minLevel",
+            "npc",
+            "npcName",
+            "z",
+            "qlvl"
+          ]
+        }
+      ],
+      "evidence": {
+        "sourceFile": "data/Forever/foreverQuestDB.lua",
+        "sourceUrl": "https://github.com/Questie/QuestieDB/blob/e1652ce62113c152da682baf2d6fb85f1396bcfb/data/Forever/foreverQuestDB.lua#L385-L386",
+        "sourceSha256": "621d4a1670232c047e7d171d8f1fdbd31581458935ee59dd70836016838dc942",
+        "spawns": "https://guide.wow4ever.se/en/npc/1557",
+        "quest": "https://guide.wow4ever.se/en/quests/349",
+        "reason": "Fin Fizqueta pide el corazón de Mokk en la misión 348. Unbagwa recibe diez colmillos en la entrega repetible 349 para invocarlo. Los gorilas viejos del Valle del Velo de Bruma sueltan los colmillos."
+      }
     }
   ]
 }

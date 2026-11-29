@@ -15,6 +15,37 @@ class InventoryQuestProtectionTests(unittest.TestCase):
         for module in ("InventoryEquipment.lua", "InventoryCraftingMaterials.lua", "InventorySupplies.lua", "InventoryRules.lua"):
             self.lua.execute((ADDON / module).read_text(encoding="utf8"), "RutaXP", self.g.ns)
 
+    def test_gorilla_fangs_follow_fins_active_quest_until_the_heart_is_looted(self):
+        self.lua.execute("""
+            feverGuide = "forever/alliance/40-50/01-stranglethorn-vale"
+            function ns:RegisterGuide(guide)
+                if guide.id == feverGuide then
+                    self.guides[guide.id] = guide
+                    table.insert(self.order, guide.id)
+                end
+            end
+            entries = {{isHeader=false, questID=348, title="La fiebre de Tuercespina"}}
+            objectives[348] = {{type="item", itemID=2797, text="Corazón de Mokk: 0/1"}}
+            delivered[349] = true
+            C_Item.GetItemCount = function(id, bank)
+                assert(id==2797 and bank==false)
+                return heart or 0
+            end
+            C_QuestLog.IsComplete = function(id) return id == 348 and ready or false end
+            put(1,2799,5)
+        """)
+        self.lua.execute((ADDON / "Leveling.lua").read_text(encoding="utf8"), "RutaXP", self.g.ns)
+        for guide, cursor in ((self.g.feverGuide, 26), ("coast", 2)):
+            with self.subTest(guide=guide):
+                self.g.ns.char.activeGuide, self.g.cursor = guide, cursor
+                self.g.heart, self.g.ready = 0, False
+                self.assertEqual(self.g.get(1).advice, "keep")
+                self.assertIn("La fiebre de Tuercespina", self.g.get(1).reason)
+                self.g.heart = 1  # No quest event has fired since looting.
+                self.assertEqual(self.g.get(1).advice, "sell")
+                self.g.heart, self.g.ready = 0, True
+                self.assertEqual(self.g.get(1).advice, "sell")
+
     def test_optional_event_on_clients_without_it(self):
         self.lua.execute("""
             local makeFrame = CreateFrame

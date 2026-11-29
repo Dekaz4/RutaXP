@@ -510,7 +510,7 @@
     },
     "routeRevisions": {
       "file": "Source/guide_revisions.json",
-      "sha256": "6f07c995a3b1133771492e8b3e3d52c325ae7a31395ed5d5217f1efed2efcd18",
+      "sha256": "2197af545c3b4d747b628de495057964e5cbc37594b12da8266d7be91aa99e1c",
       "applied": [
         "westfall-alba-mines-2",
         "westfall-engineering-3",
@@ -576,7 +576,9 @@
         "desolace-menethil-auberdine-boat-3",
         "dun-morogh-warlock-first-demons-3",
         "dun-morogh-western-visits-4",
-        "stranglethorn-yohwa-before-thorsen-3"
+        "stranglethorn-yohwa-before-thorsen-3",
+        "stranglethorn-unbagwa-alliance-4",
+        "stranglethorn-unbagwa-horde-2"
       ]
     }
   },
@@ -599,10 +601,10 @@
     "steps": 2338,
     "goals": 7457,
     "goalTypes": {
-      "accept": 2292,
+      "accept": 2290,
       "boat": 2,
       "buy": 27,
-      "collect": 1106,
+      "collect": 1107,
       "complete": 239,
       "fly": 165,
       "getfp": 76,
@@ -611,7 +613,7 @@
       "interact": 50,
       "kill": 611,
       "level": 25,
-      "note": 114,
+      "note": 115,
       "sethome": 74,
       "talk": 10,
       "train": 126,
@@ -629,7 +631,8 @@
       "class": 116,
       "closedBy": 159,
       "collectThenDeliver": 4,
-      "count": 1201,
+      "count": 1206,
+      "creditFromBags": 2,
       "departure": 2,
       "departureLand": 2,
       "detourBelowLevel": 11,
@@ -637,11 +640,13 @@
       "detourOffers": 3,
       "detourOnly": 14,
       "detourQuest": 25,
-      "f": 5522,
-      "from": 743,
+      "directTurninFor": 5,
+      "displayTitle": 7,
+      "f": 5521,
+      "from": 746,
       "fromAlso": 97,
       "fromFaction": 11,
-      "fromKind": 741,
+      "fromKind": 744,
       "fromRank": 17,
       "group": 9,
       "groupVisitFor": 1,
@@ -649,24 +654,24 @@
       "instructionAsHint": 2,
       "instructionReplacesContext": 6,
       "instructionVerb": 19,
-      "item": 1217,
-      "itemName": 1217,
+      "item": 1220,
+      "itemName": 1220,
       "laterStages": 9,
       "level": 25,
       "levelingDetour": 395,
       "location": 401,
-      "map": 6595,
-      "minLevel": 2290,
+      "map": 6594,
+      "minLevel": 2288,
       "navigationHint": 434,
       "navigationMode": 14,
       "node": 76,
-      "note": 3596,
-      "npc": 4989,
-      "npcName": 4378,
+      "note": 3600,
+      "npc": 4987,
+      "npcName": 4376,
       "objName": 306,
       "object": 306,
       "offerLimits": 2,
-      "oi": 1681,
+      "oi": 1682,
       "only": 355,
       "optional": 416,
       "optionalWhenOffered": 1,
@@ -677,21 +682,23 @@
       "profLine": 18,
       "profName": 18,
       "profRank": 18,
-      "qlvl": 2292,
-      "quest": 6504,
+      "qlvl": 2290,
+      "quest": 6503,
       "r": 2,
       "rank": 1,
       "rankMax": 1,
       "requiredTravel": 1,
+      "resultItem": 5,
       "resumeAtTurnin": 1,
+      "retryAfter": 2,
       "reviewedVerb": 8,
       "rewards": 8,
       "skill": 1,
       "skillLine": 1,
       "soloAfter": 41,
       "soloWhenOffered": 1,
-      "spots": 1303,
-      "spread": 672,
+      "spots": 1304,
+      "spread": 673,
       "starterItem": 8,
       "stopover": 1,
       "t": 7457,
@@ -703,9 +710,9 @@
       "workForObjective": 8,
       "workForQuest": 23,
       "workVisit": 8,
-      "x": 6595,
-      "y": 6595,
-      "z": 4473
+      "x": 6594,
+      "y": 6594,
+      "z": 4471
     }
   },
   "mapFrames": {
@@ -129697,8 +129704,8 @@
           ]
         },
         {
-          "title": "Colinas Gorilla",
-          "note": "Viaja hacial interior a las colinas de gorilas Mistvale. Elder Mistvale Gorillas soltar los geldts; Médico brujo Unbagwa se sienta entre ellos.",
+          "title": "Gorilas del Valle del Velo de Bruma",
+          "note": "Los gorilas viejos del valle también sueltan las tripas que pide Trémulo.",
           "goals": [
             {
               "title": "Asusta a Trémulo",
@@ -129763,252 +129770,67 @@
               "instruction": "Recoge «Tripas de Velo de Bruma» (5 en total) del botín de «Gorila del Valle Velo de Bruma viejo».\nZona: Vega de Tuercespina."
             },
             {
-              "title": "La fiebre de Tuercespina",
-              "minLevel": 32,
-              "note": "Médico brujo Unbagwa",
-              "t": "accept",
-              "quest": 349,
-              "npc": 1449,
-              "npcName": "Médico brujo Unbagwa",
-              "map": 1434,
-              "x": 35.27,
-              "y": 60.41,
-              "z": 44.6,
-              "f": "e",
-              "qlvl": 45,
-              "instruction": "Habla con «Médico brujo Unbagwa» y acepta «La fiebre de Tuercespina».\nZona: Vega de Tuercespina."
+              "title": "Colmillos para el ritual",
+              "note": "Guarda los colmillos para el ritual de Unbagwa.",
+              "t": "note",
+              "instruction": "Guarda los colmillos para el ritual de Unbagwa."
             },
             {
               "title": "La fiebre de Tuercespina",
-              "note": "Colmillo de gorila",
+              "note": "Caza gorilas en las laderas al norte de la salida de Bahía del Botín.",
               "t": "collect",
               "quest": 349,
               "oi": 1,
               "item": 2799,
               "itemName": "Colmillo de gorila",
               "map": 1434,
-              "x": 35.09,
-              "y": 60.75,
+              "x": 31.15,
+              "y": 67.93,
               "f": "e",
               "spots": [
                 {
-                  "x": 35.1,
-                  "y": 60.8,
-                  "r": 43,
-                  "n": 1
+                  "x": 32.33,
+                  "y": 68.43
                 },
                 {
-                  "x": 31.4,
-                  "y": 60.2,
-                  "r": 43,
-                  "n": 3
+                  "x": 33.54,
+                  "y": 67.02
                 },
                 {
-                  "x": 31.6,
-                  "y": 67,
-                  "r": 77,
-                  "n": 6
+                  "x": 31.43,
+                  "y": 65.37
                 },
                 {
-                  "x": 41.2,
-                  "y": 77.7,
-                  "r": 52,
-                  "n": 3
+                  "x": 33.48,
+                  "y": 65.45
                 },
                 {
-                  "x": 41.9,
-                  "y": 81.8,
-                  "r": 43,
-                  "n": 2
+                  "x": 33.51,
+                  "y": 63.62
                 },
                 {
-                  "x": 39.4,
-                  "y": 86.3,
-                  "r": 56,
-                  "n": 3
-                },
-                {
-                  "x": 44.9,
-                  "y": 36.9,
-                  "r": 53,
-                  "n": 3
-                },
-                {
-                  "x": 47.9,
-                  "y": 37.6,
-                  "r": 55,
-                  "n": 4
-                },
-                {
-                  "x": 48.7,
-                  "y": 33.3,
-                  "r": 51,
-                  "n": 4
-                },
-                {
-                  "x": 45.5,
-                  "y": 29.2,
-                  "r": 43,
-                  "n": 3
-                },
-                {
-                  "x": 41.4,
-                  "y": 28.4,
-                  "r": 60,
-                  "n": 3
-                },
-                {
-                  "x": 38.5,
-                  "y": 16.3,
-                  "r": 43,
-                  "n": 2
-                },
-                {
-                  "x": 35.6,
-                  "y": 63.4,
-                  "r": 67,
-                  "alt": true,
-                  "n": 6
-                },
-                {
-                  "x": 33.7,
-                  "y": 63.3,
-                  "r": 57,
-                  "alt": true,
-                  "n": 5
-                },
-                {
-                  "x": 37.8,
-                  "y": 61.3,
-                  "r": 59,
-                  "alt": true,
-                  "n": 5
-                },
-                {
-                  "x": 32.4,
-                  "y": 58.6,
-                  "r": 43,
-                  "alt": true,
-                  "n": 2
-                },
-                {
-                  "x": 32.9,
-                  "y": 65.7,
-                  "r": 46,
-                  "alt": true,
-                  "n": 5
-                },
-                {
-                  "x": 33.9,
-                  "y": 66.8,
-                  "r": 75,
-                  "alt": true,
-                  "n": 6
-                },
-                {
-                  "x": 40.1,
-                  "y": 79.4,
-                  "r": 63,
-                  "alt": true,
-                  "n": 4
-                },
-                {
-                  "x": 41.9,
-                  "y": 79.5,
-                  "r": 43,
-                  "alt": true,
-                  "n": 1
-                },
-                {
-                  "x": 40.7,
-                  "y": 81.5,
-                  "r": 43,
-                  "alt": true,
-                  "n": 3
-                },
-                {
-                  "x": 41.2,
-                  "y": 84.3,
-                  "r": 57,
-                  "alt": true,
-                  "n": 3
-                },
-                {
-                  "x": 46.2,
-                  "y": 35.1,
-                  "r": 63,
-                  "alt": true,
-                  "n": 4
-                },
-                {
-                  "x": 42.2,
-                  "y": 31.6,
-                  "r": 47,
-                  "alt": true,
-                  "n": 4
-                },
-                {
-                  "x": 43.8,
-                  "y": 31.6,
-                  "r": 43,
-                  "alt": true,
-                  "n": 3
-                },
-                {
-                  "x": 48.6,
-                  "y": 35.8,
-                  "r": 43,
-                  "alt": true,
-                  "n": 3
-                },
-                {
-                  "x": 41.7,
-                  "y": 26.7,
-                  "r": 68,
-                  "alt": true,
-                  "n": 4
-                },
-                {
-                  "x": 43.9,
-                  "y": 27.7,
-                  "r": 85,
-                  "alt": true,
-                  "n": 6
-                },
-                {
-                  "x": 41.8,
-                  "y": 24.4,
-                  "r": 43,
-                  "alt": true,
-                  "n": 1
-                },
-                {
-                  "x": 39,
-                  "y": 18,
-                  "r": 43,
-                  "alt": true,
-                  "n": 2
-                },
-                {
-                  "x": 37.3,
-                  "y": 17.4,
-                  "r": 57,
-                  "alt": true,
-                  "n": 7
+                  "x": 34.4,
+                  "y": 62.52
                 }
               ],
               "spread": true,
-              "instruction": "Reúne «Colmillo de gorila».\nZona: Vega de Tuercespina."
+              "instruction": "Recoge «Colmillo de gorila» (10 en total) del botín de «Gorila del Valle Velo de Bruma viejo».\nZona: Vega de Tuercespina.\nCaza gorilas en las laderas al norte de la salida de Bahía del Botín.",
+              "directTurninFor": 348,
+              "resultItem": 2797,
+              "count": 10,
+              "displayTitle": "Reúne 10 colmillos de gorila",
+              "fromKind": "npc",
+              "from": "Gorila del Valle Velo de Bruma viejo"
             }
           ]
         },
         {
           "title": "El ritual de Unbagwa",
-          "note": "Hand en los colmillos y quedarse: tres olas de gorilas vienen, Mokk el Savage último. Fight a plena salud.",
+          "note": "Quédate junto a Unbagwa y defiéndelo de los gorilas hasta que aparezca Mokk el Salvaje.",
           "goals": [
             {
               "title": "La fiebre de Tuercespina",
-              "note": "Médico brujo Unbagwa",
+              "note": "Entra en la cueva del Cubil del Espíritu y entrega los 10 colmillos para iniciar la invocación.",
               "t": "turnin",
               "quest": 349,
               "npc": 1449,
@@ -130018,11 +129840,18 @@
               "y": 60.41,
               "z": 44.6,
               "f": "e",
-              "instruction": "Habla con «Médico brujo Unbagwa» y entrega «La fiebre de Tuercespina».\nZona: Vega de Tuercespina."
+              "instruction": "Habla con «Médico brujo Unbagwa» y entrega «La fiebre de Tuercespina».\nZona: Vega de Tuercespina.\nEntra en la cueva del Cubil del Espíritu y entrega los 10 colmillos para iniciar la invocación.",
+              "directTurninFor": 348,
+              "resultItem": 2797,
+              "item": 2799,
+              "itemName": "Colmillo de gorila",
+              "count": 10,
+              "displayTitle": "Entrega 10 colmillos a Unbagwa",
+              "retryAfter": 1200
             },
             {
               "title": "La fiebre de Tuercespina",
-              "note": "Corazón de Mokk",
+              "note": "Si falla la invocación, reúne otros 10 colmillos y vuelve a hablar con Unbagwa.",
               "t": "collect",
               "quest": 348,
               "oi": 1,
@@ -130035,7 +129864,9 @@
               "f": "e",
               "from": "Mokk el Salvaje",
               "fromKind": "npc",
-              "instruction": "Recoge «Corazón de Mokk» (1 en total) del botín de «Mokk el Salvaje».\nZona: Vega de Tuercespina."
+              "instruction": "Recoge «Corazón de Mokk» (1 en total) del botín de «Mokk el Salvaje».\nZona: Vega de Tuercespina.\nSi falla la invocación, reúne otros 10 colmillos y vuelve a hablar con Unbagwa.",
+              "creditFromBags": true,
+              "displayTitle": "Recoge el corazón de Mokk"
             }
           ]
         },
@@ -132911,7 +132742,7 @@
       "_sendaLocale": "esES",
       "pack": "guides",
       "version": 1,
-      "routeRevision": 3,
+      "routeRevision": 4,
       "progressMigrations": [
         {
           "from": 1,
@@ -133119,6 +132950,71 @@
           "affectedQuestIDs": [],
           "previousStepCount": 52,
           "firstAffectedStep": 25
+        },
+        {
+          "from": 3,
+          "to": 4,
+          "goalMap": {},
+          "stepMap": {
+            "1": 1,
+            "2": 2,
+            "3": 3,
+            "4": 4,
+            "5": 5,
+            "6": 6,
+            "7": 7,
+            "8": 8,
+            "9": 9,
+            "10": 10,
+            "11": 11,
+            "12": 12,
+            "13": 13,
+            "14": 14,
+            "15": 15,
+            "16": 16,
+            "17": 17,
+            "18": 18,
+            "19": 19,
+            "20": 20,
+            "21": 21,
+            "22": 22,
+            "23": 23,
+            "24": 24,
+            "25": 25,
+            "26": 26,
+            "27": 27,
+            "28": 28,
+            "29": 29,
+            "30": 30,
+            "31": 31,
+            "32": 32,
+            "33": 33,
+            "34": 34,
+            "35": 35,
+            "36": 36,
+            "37": 37,
+            "38": 38,
+            "39": 39,
+            "40": 40,
+            "41": 41,
+            "42": 42,
+            "43": 43,
+            "44": 44,
+            "45": 45,
+            "46": 46,
+            "47": 47,
+            "48": 48,
+            "49": 49,
+            "50": 50,
+            "51": 51,
+            "52": 52
+          },
+          "affectedQuestIDs": [],
+          "previousStepCount": 51,
+          "firstAffectedStep": 26,
+          "retiredRecoveryQuestIDs": [
+            349
+          ]
         }
       ]
     },
@@ -314714,29 +314610,61 @@
           ]
         },
         {
-          "title": "Médico brujo Unbagwa",
-          "note": "Toma la carretera hacial norte fuera de Bahía del Botín; Unbagwa se sienta en una colina en Valle del Velo de Bruma, al este de la carretera.",
+          "title": "Colmillos para Unbagwa",
+          "note": "Desde la salida de Bahía del Botín, sigue hacia el norte hasta los gorilas.",
           "goals": [
             {
               "title": "La fiebre de Tuercespina",
-              "minLevel": 32,
-              "t": "accept",
+              "t": "collect",
               "quest": 349,
-              "npc": 1449,
-              "npcName": "Médico brujo Unbagwa",
               "map": 1434,
-              "x": 35.27,
-              "y": 60.41,
-              "z": 44.6,
+              "x": 31.15,
+              "y": 67.93,
               "f": "e",
-              "qlvl": 45,
-              "instruction": "Habla con «Médico brujo Unbagwa» y acepta «La fiebre de Tuercespina».\nZona: Vega de Tuercespina."
+              "instruction": "Recoge «Colmillo de gorila» (10 en total) del botín de «Gorila del Valle Velo de Bruma viejo».\nZona: Vega de Tuercespina.\nCaza gorilas en las laderas al norte de la salida de Bahía del Botín.",
+              "oi": 1,
+              "item": 2799,
+              "itemName": "Colmillo de gorila",
+              "spots": [
+                {
+                  "x": 32.33,
+                  "y": 68.43
+                },
+                {
+                  "x": 33.54,
+                  "y": 67.02
+                },
+                {
+                  "x": 31.43,
+                  "y": 65.37
+                },
+                {
+                  "x": 33.48,
+                  "y": 65.45
+                },
+                {
+                  "x": 33.51,
+                  "y": 63.62
+                },
+                {
+                  "x": 34.4,
+                  "y": 62.52
+                }
+              ],
+              "spread": true,
+              "directTurninFor": 348,
+              "resultItem": 2797,
+              "count": 10,
+              "displayTitle": "Reúne 10 colmillos de gorila",
+              "fromKind": "npc",
+              "note": "Caza gorilas en las laderas al norte de la salida de Bahía del Botín.",
+              "from": "Gorila del Valle Velo de Bruma viejo"
             }
           ]
         },
         {
-          "title": "Gorilas Mistvale",
-          "note": "Los gorilas deambulan por el valle alrededor de Unbagwa. Los ancianos dejan caer los giblets; cualquiera de ellos puede soltar un colmillo.",
+          "title": "Gorilas del Valle del Velo de Bruma",
+          "note": "Los gorilas viejos del valle también sueltan las tripas que pide Trémulo.",
           "goals": [
             {
               "title": "Asusta a Trémulo",
@@ -314807,224 +314735,50 @@
               "item": 2799,
               "itemName": "Colmillo de gorila",
               "map": 1434,
-              "x": 34.4,
-              "y": 62.52,
+              "x": 31.15,
+              "y": 67.93,
               "f": "e",
               "spots": [
                 {
-                  "x": 33.7,
-                  "y": 63.3,
-                  "r": 57,
-                  "n": 5
+                  "x": 32.33,
+                  "y": 68.43
                 },
                 {
-                  "x": 31.6,
-                  "y": 67,
-                  "r": 77,
-                  "n": 6
+                  "x": 33.54,
+                  "y": 67.02
                 },
                 {
-                  "x": 32.4,
-                  "y": 58.6,
-                  "r": 43,
-                  "n": 2
+                  "x": 31.43,
+                  "y": 65.37
                 },
                 {
-                  "x": 37.8,
-                  "y": 61.3,
-                  "r": 59,
-                  "n": 5
+                  "x": 33.48,
+                  "y": 65.45
                 },
                 {
-                  "x": 41.2,
-                  "y": 77.7,
-                  "r": 52,
-                  "n": 3
+                  "x": 33.51,
+                  "y": 63.62
                 },
                 {
-                  "x": 39.4,
-                  "y": 86.3,
-                  "r": 56,
-                  "n": 3
-                },
-                {
-                  "x": 44.9,
-                  "y": 36.9,
-                  "r": 53,
-                  "n": 3
-                },
-                {
-                  "x": 47.9,
-                  "y": 37.6,
-                  "r": 55,
-                  "n": 4
-                },
-                {
-                  "x": 48.7,
-                  "y": 33.3,
-                  "r": 51,
-                  "n": 4
-                },
-                {
-                  "x": 45.5,
-                  "y": 29.2,
-                  "r": 43,
-                  "n": 3
-                },
-                {
-                  "x": 41.4,
-                  "y": 28.4,
-                  "r": 60,
-                  "n": 3
-                },
-                {
-                  "x": 38.5,
-                  "y": 16.3,
-                  "r": 43,
-                  "n": 2
-                },
-                {
-                  "x": 35.6,
-                  "y": 63.4,
-                  "r": 67,
-                  "alt": true,
-                  "n": 6
-                },
-                {
-                  "x": 35.1,
-                  "y": 60.8,
-                  "r": 43,
-                  "alt": true,
-                  "n": 1
-                },
-                {
-                  "x": 32.9,
-                  "y": 65.7,
-                  "r": 46,
-                  "alt": true,
-                  "n": 5
-                },
-                {
-                  "x": 33.9,
-                  "y": 66.8,
-                  "r": 75,
-                  "alt": true,
-                  "n": 6
-                },
-                {
-                  "x": 31.4,
-                  "y": 60.2,
-                  "r": 43,
-                  "alt": true,
-                  "n": 3
-                },
-                {
-                  "x": 40.1,
-                  "y": 79.4,
-                  "r": 63,
-                  "alt": true,
-                  "n": 4
-                },
-                {
-                  "x": 41.9,
-                  "y": 79.5,
-                  "r": 43,
-                  "alt": true,
-                  "n": 1
-                },
-                {
-                  "x": 40.7,
-                  "y": 81.5,
-                  "r": 43,
-                  "alt": true,
-                  "n": 3
-                },
-                {
-                  "x": 41.9,
-                  "y": 81.8,
-                  "r": 43,
-                  "alt": true,
-                  "n": 2
-                },
-                {
-                  "x": 41.2,
-                  "y": 84.3,
-                  "r": 57,
-                  "alt": true,
-                  "n": 3
-                },
-                {
-                  "x": 46.2,
-                  "y": 35.1,
-                  "r": 63,
-                  "alt": true,
-                  "n": 4
-                },
-                {
-                  "x": 42.2,
-                  "y": 31.6,
-                  "r": 47,
-                  "alt": true,
-                  "n": 4
-                },
-                {
-                  "x": 43.8,
-                  "y": 31.6,
-                  "r": 43,
-                  "alt": true,
-                  "n": 3
-                },
-                {
-                  "x": 48.6,
-                  "y": 35.8,
-                  "r": 43,
-                  "alt": true,
-                  "n": 3
-                },
-                {
-                  "x": 41.7,
-                  "y": 26.7,
-                  "r": 68,
-                  "alt": true,
-                  "n": 4
-                },
-                {
-                  "x": 43.9,
-                  "y": 27.7,
-                  "r": 85,
-                  "alt": true,
-                  "n": 6
-                },
-                {
-                  "x": 41.8,
-                  "y": 24.4,
-                  "r": 43,
-                  "alt": true,
-                  "n": 1
-                },
-                {
-                  "x": 39,
-                  "y": 18,
-                  "r": 43,
-                  "alt": true,
-                  "n": 2
-                },
-                {
-                  "x": 37.3,
-                  "y": 17.4,
-                  "r": 57,
-                  "alt": true,
-                  "n": 7
+                  "x": 34.4,
+                  "y": 62.52
                 }
               ],
               "spread": true,
-              "instruction": "Reúne «Colmillo de gorila».\nZona: Vega de Tuercespina."
+              "instruction": "Recoge «Colmillo de gorila» (10 en total) del botín de «Gorila del Valle Velo de Bruma viejo».\nZona: Vega de Tuercespina.\nCaza gorilas en las laderas al norte de la salida de Bahía del Botín.",
+              "directTurninFor": 348,
+              "resultItem": 2797,
+              "count": 10,
+              "displayTitle": "Reúne 10 colmillos de gorila",
+              "fromKind": "npc",
+              "note": "Caza gorilas en las laderas al norte de la salida de Bahía del Botín.",
+              "from": "Gorila del Valle Velo de Bruma viejo"
             }
           ]
         },
         {
-          "title": "Mokk el Savage",
-          "note": "Hand Unbagwa los colmillos y quedarse junto a él: él llama a tres olas de gorilas, luego Mokk. Fight ellos uno a la vez.",
+          "title": "El ritual de Unbagwa",
+          "note": "Quédate junto a Unbagwa y defiéndelo de los gorilas hasta que aparezca Mokk el Salvaje.",
           "goals": [
             {
               "title": "La fiebre de Tuercespina",
@@ -315037,7 +314791,15 @@
               "y": 60.41,
               "z": 44.6,
               "f": "e",
-              "instruction": "Habla con «Médico brujo Unbagwa» y entrega «La fiebre de Tuercespina».\nZona: Vega de Tuercespina."
+              "instruction": "Habla con «Médico brujo Unbagwa» y entrega «La fiebre de Tuercespina».\nZona: Vega de Tuercespina.\nEntra en la cueva del Cubil del Espíritu y entrega los 10 colmillos para iniciar la invocación.",
+              "directTurninFor": 348,
+              "resultItem": 2797,
+              "item": 2799,
+              "itemName": "Colmillo de gorila",
+              "count": 10,
+              "displayTitle": "Entrega 10 colmillos a Unbagwa",
+              "note": "Entra en la cueva del Cubil del Espíritu y entrega los 10 colmillos para iniciar la invocación.",
+              "retryAfter": 1200
             },
             {
               "title": "La fiebre de Tuercespina",
@@ -315053,7 +314815,10 @@
               "f": "e",
               "from": "Mokk el Salvaje",
               "fromKind": "npc",
-              "instruction": "Recoge «Corazón de Mokk» (1 en total) del botín de «Mokk el Salvaje».\nZona: Vega de Tuercespina."
+              "instruction": "Recoge «Corazón de Mokk» (1 en total) del botín de «Mokk el Salvaje».\nZona: Vega de Tuercespina.\nSi falla la invocación, reúne otros 10 colmillos y vuelve a hablar con Unbagwa.",
+              "creditFromBags": true,
+              "displayTitle": "Recoge el corazón de Mokk",
+              "note": "Si falla la invocación, reúne otros 10 colmillos y vuelve a hablar con Unbagwa."
             }
           ]
         },
@@ -317663,7 +317428,64 @@
       ],
       "_sendaLocale": "esES",
       "pack": "guides",
-      "version": 1
+      "version": 1,
+      "routeRevision": 2,
+      "progressMigrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "goalMap": {},
+          "stepMap": {
+            "1": 1,
+            "2": 2,
+            "3": 3,
+            "4": 4,
+            "5": 5,
+            "6": 6,
+            "7": 7,
+            "8": 8,
+            "9": 9,
+            "10": 10,
+            "11": 11,
+            "12": 12,
+            "13": 13,
+            "14": 14,
+            "15": 15,
+            "16": 16,
+            "17": 17,
+            "18": 18,
+            "19": 19,
+            "20": 20,
+            "21": 21,
+            "22": 22,
+            "23": 23,
+            "24": 24,
+            "25": 25,
+            "26": 26,
+            "27": 27,
+            "28": 28,
+            "29": 29,
+            "30": 30,
+            "31": 31,
+            "32": 32,
+            "33": 33,
+            "34": 34,
+            "35": 35,
+            "36": 36,
+            "37": 37,
+            "38": 38,
+            "39": 39,
+            "40": 40,
+            "41": 41
+          },
+          "affectedQuestIDs": [],
+          "previousStepCount": 40,
+          "firstAffectedStep": 10,
+          "retiredRecoveryQuestIDs": [
+            349
+          ]
+        }
+      ]
     },
     {
       "id": "forever/horde/40-50/02-feralas",

@@ -63,6 +63,16 @@ function ns:GetMapQuestPoints(mapID)
     end
     local function visit(goal, step, si, gi)
         local status
+        if goal.directTurninFor or goal.creditFromBags then
+            -- Show the current stage of the encounter under the quest in the player's log.
+            if si ~= cursor then return end
+            local active, index, phase = self:GetActiveGoal(step, state)
+            if gi ~= index or phase ~= "active" then return end
+            local parent = active.directTurninFor or active.quest
+            if not self:IsQuestActive(parent) or not applies(self, active, faction) then return end
+            add(self:GetGoalWaypoint(active), active, parent, "objective", active.npcName or active.itemName)
+            return
+        end
         if si == cursor and goal.pickupIfMissing then
             -- The pickup can be in a different zone than the authored turn-in.
             goal, status = self:GetActionableGoal(goal, step, state, gi, guide)

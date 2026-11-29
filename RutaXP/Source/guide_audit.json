@@ -510,7 +510,7 @@
     },
     "routeRevisions": {
       "file": "Source/guide_revisions.json",
-      "sha256": "6f07c995a3b1133771492e8b3e3d52c325ae7a31395ed5d5217f1efed2efcd18",
+      "sha256": "2197af545c3b4d747b628de495057964e5cbc37594b12da8266d7be91aa99e1c",
       "applied": [
         "westfall-alba-mines-2",
         "westfall-engineering-3",
@@ -576,18 +576,20 @@
         "desolace-menethil-auberdine-boat-3",
         "dun-morogh-warlock-first-demons-3",
         "dun-morogh-western-visits-4",
-        "stranglethorn-yohwa-before-thorsen-3"
+        "stranglethorn-yohwa-before-thorsen-3",
+        "stranglethorn-unbagwa-alliance-4",
+        "stranglethorn-unbagwa-horde-2"
       ]
     }
   },
   "totals": {
     "guides": 57,
     "goals": 7457,
-    "direct": 6594,
+    "direct": 6593,
     "generated_instruction": 7457,
-    "missing_goal_note_text": 3656,
-    "missing": 267,
-    "no_fixed_point_expected": 279,
+    "missing_goal_note_text": 3652,
+    "missing": 268,
+    "no_fixed_point_expected": 280,
     "empty_authored_subtitle": 810,
     "candidates": 582,
     "unclear_instruction": 6,
@@ -599,10 +601,10 @@
   },
   "byAction": {
     "accept": {
-      "goals": 2292,
-      "direct": 2228,
-      "generated_instruction": 2292,
-      "missing_goal_note_text": 1279,
+      "goals": 2290,
+      "direct": 2226,
+      "generated_instruction": 2290,
+      "missing_goal_note_text": 1278,
       "missing": 64,
       "no_fixed_point_expected": 64,
       "empty_authored_subtitle": 151
@@ -619,10 +621,10 @@
       "candidates": 1
     },
     "collect": {
-      "goals": 1106,
-      "direct": 1106,
-      "generated_instruction": 1106,
-      "missing_goal_note_text": 590
+      "goals": 1107,
+      "direct": 1107,
+      "generated_instruction": 1107,
+      "missing_goal_note_text": 588
     },
     "complete": {
       "goals": 239,
@@ -689,10 +691,10 @@
       "empty_authored_subtitle": 1
     },
     "note": {
-      "goals": 114,
-      "missing": 113,
-      "no_fixed_point_expected": 113,
-      "generated_instruction": 114,
+      "goals": 115,
+      "missing": 114,
+      "no_fixed_point_expected": 114,
+      "generated_instruction": 115,
       "empty_authored_subtitle": 114,
       "direct": 1
     },
@@ -719,7 +721,7 @@
       "goals": 2292,
       "direct": 2292,
       "generated_instruction": 2292,
-      "missing_goal_note_text": 777,
+      "missing_goal_note_text": 776,
       "empty_authored_subtitle": 81
     },
     "use": {
@@ -2188,16 +2190,16 @@
         "candidates": 9,
         "generated_instruction": 173,
         "missing_goal_note_text": 49,
-        "direct": 154,
+        "direct": 153,
         "empty_authored_subtitle": 19,
-        "missing": 10,
-        "no_fixed_point_expected": 10
+        "missing": 11,
+        "no_fixed_point_expected": 11
       },
       "byAction": {
         "accept": {
-          "goals": 53,
-          "direct": 52,
-          "generated_instruction": 53,
+          "goals": 52,
+          "direct": 51,
+          "generated_instruction": 52,
           "missing_goal_note_text": 24,
           "empty_authored_subtitle": 2,
           "missing": 1,
@@ -2253,10 +2255,10 @@
           "generated_instruction": 5
         },
         "note": {
-          "goals": 6,
-          "missing": 6,
-          "no_fixed_point_expected": 6,
-          "generated_instruction": 6,
+          "goals": 7,
+          "missing": 7,
+          "no_fixed_point_expected": 7,
+          "generated_instruction": 7,
           "empty_authored_subtitle": 6
         },
         "sethome": {
@@ -4830,7 +4832,7 @@
         "goals": 113,
         "candidates": 5,
         "generated_instruction": 113,
-        "missing_goal_note_text": 66,
+        "missing_goal_note_text": 62,
         "empty_authored_subtitle": 14,
         "direct": 104,
         "missing": 4,
@@ -4838,19 +4840,19 @@
       },
       "byAction": {
         "accept": {
-          "goals": 31,
-          "direct": 29,
-          "generated_instruction": 31,
-          "missing_goal_note_text": 13,
+          "goals": 30,
+          "direct": 28,
+          "generated_instruction": 30,
+          "missing_goal_note_text": 12,
           "empty_authored_subtitle": 4,
           "missing": 2,
           "no_fixed_point_expected": 2
         },
         "collect": {
-          "goals": 27,
-          "direct": 27,
-          "generated_instruction": 27,
-          "missing_goal_note_text": 26
+          "goals": 28,
+          "direct": 28,
+          "generated_instruction": 28,
+          "missing_goal_note_text": 24
         },
         "complete": {
           "goals": 1,
@@ -4900,7 +4902,7 @@
           "goals": 30,
           "direct": 30,
           "generated_instruction": 30,
-          "missing_goal_note_text": 7,
+          "missing_goal_note_text": 6,
           "empty_authored_subtitle": 3
         },
         "vendor": {
@@ -7611,6 +7613,30 @@
       "unresolved": false,
       "goalNote": "paral Pantano de las Penas más tarde",
       "stepNote": "Si embarcas para enfrentarte a los capitanes, busca el pergamino de Cortello a bordo. Si ya lo llevas, léelo para iniciar la misión.",
+      "navigationMode": null,
+      "referenceNavigationKind": "missing"
+    },
+    {
+      "key": "forever/alliance/40-50/01-stranglethorn-vale:26:2",
+      "guideID": "forever/alliance/40-50/01-stranglethorn-vale",
+      "stepIndex": 26,
+      "goalIndex": 2,
+      "action": "note",
+      "questID": null,
+      "title": "Colmillos para el ritual",
+      "source": {
+        "repository": "https://github.com/julen92/SendaFH",
+        "commit": "5d207e28e82e2c529143b21ace74fe88692f0067",
+        "compiledFile": "addon/SendaFH_Guides/Guides.lua",
+        "guideID": "forever/alliance/40-50/01-stranglethorn-vale",
+        "stepIndex": 26,
+        "goalIndex": 2
+      },
+      "classification": "semantic_no_location",
+      "reason": "Nota informativa; no establece un destino físico.",
+      "unresolved": false,
+      "goalNote": "Guarda los colmillos para el ritual de Unbagwa.",
+      "stepNote": "Los gorilas viejos del valle también sueltan las tripas que pide Trémulo.",
       "navigationMode": null,
       "referenceNavigationKind": "missing"
     },
@@ -16381,6 +16407,6 @@
       "visitQuest",
       "requiredTravel"
     ],
-    "semanticsSha256": "443d51a0d095ff4a7a1781dc2432a1449bf1afa9f265f837c1e84d321a70ff05"
+    "semanticsSha256": "f933022b765e78717d500164418431ff44bf7ec1403cb3ff47a8f930d92a14dd"
   }
 }

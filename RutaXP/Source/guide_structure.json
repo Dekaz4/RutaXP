@@ -7,10 +7,10 @@
     "goals": 7457,
     "questIDs": 1901,
     "actions": {
-      "accept": 2292,
+      "accept": 2290,
       "boat": 2,
       "buy": 27,
-      "collect": 1106,
+      "collect": 1107,
       "complete": 239,
       "fly": 165,
       "getfp": 76,
@@ -19,7 +19,7 @@
       "interact": 50,
       "kill": 611,
       "level": 25,
-      "note": 114,
+      "note": 115,
       "sethome": 74,
       "talk": 10,
       "train": 126,
@@ -29,10 +29,10 @@
     },
     "goalFields": {
       "t": 7457,
-      "quest": 6504,
-      "oi": 1681,
-      "item": 1217,
-      "count": 1201,
+      "quest": 6503,
+      "oi": 1682,
+      "item": 1220,
+      "count": 1206,
       "pre": 1217,
       "preAll": 64,
       "closedBy": 159,
@@ -40,7 +40,7 @@
       "only": 355,
       "optional": 416,
       "optionalWhenOffered": 1,
-      "minLevel": 2290,
+      "minLevel": 2288,
       "maxLevel": 0,
       "level": 25,
       "n": 0,
@@ -14722,7 +14722,7 @@
         "goal": 1,
         "field": "item",
         "source": 3919,
-        "snapshot": null
+        "snapshot": 2799
       },
       {
         "guideID": "forever/alliance/40-50/01-stranglethorn-vale",
@@ -14730,7 +14730,7 @@
         "goal": 1,
         "field": "count",
         "source": 5,
-        "snapshot": null
+        "snapshot": 10
       },
       {
         "guideID": "forever/alliance/40-50/01-stranglethorn-vale",
@@ -23561,6 +23561,70 @@
         "snapshot": [
           676
         ]
+      },
+      {
+        "guideID": "forever/horde/40-50/01-stranglethorn-vale",
+        "step": 10,
+        "goal": 1,
+        "field": "t",
+        "source": "accept",
+        "snapshot": "collect"
+      },
+      {
+        "guideID": "forever/horde/40-50/01-stranglethorn-vale",
+        "step": 10,
+        "goal": 1,
+        "field": "oi",
+        "source": null,
+        "snapshot": 1
+      },
+      {
+        "guideID": "forever/horde/40-50/01-stranglethorn-vale",
+        "step": 10,
+        "goal": 1,
+        "field": "item",
+        "source": null,
+        "snapshot": 2799
+      },
+      {
+        "guideID": "forever/horde/40-50/01-stranglethorn-vale",
+        "step": 10,
+        "goal": 1,
+        "field": "count",
+        "source": null,
+        "snapshot": 10
+      },
+      {
+        "guideID": "forever/horde/40-50/01-stranglethorn-vale",
+        "step": 10,
+        "goal": 1,
+        "field": "minLevel",
+        "source": 32,
+        "snapshot": null
+      },
+      {
+        "guideID": "forever/horde/40-50/01-stranglethorn-vale",
+        "step": 11,
+        "goal": 2,
+        "field": "count",
+        "source": null,
+        "snapshot": 10
+      },
+      {
+        "guideID": "forever/horde/40-50/01-stranglethorn-vale",
+        "step": 12,
+        "goal": 1,
+        "field": "item",
+        "source": null,
+        "snapshot": 2799
+      },
+      {
+        "guideID": "forever/horde/40-50/01-stranglethorn-vale",
+        "step": 12,
+        "goal": 1,
+        "field": "count",
+        "source": null,
+        "snapshot": 10
       }
     ],
     "reviewedCorrections": [
@@ -26475,6 +26539,32 @@
         "evidence": {
           "source": "https://github.com/julen92/SendaFH/blob/5d207e28e82e2c529143b21ace74fe88692f0067/guides/forever/alliance/30-40/04-stranglethorn-vale.guide",
           "reason": "Las misiones 203 y 204 se recogen juntas en el Asentamiento Rebelde. La cadena 215 depende de la emboscada del soldado Thorsen y se puede iniciar cuando el NPC la ofrece."
+        }
+      },
+      {
+        "id": "stranglethorn-unbagwa-alliance-4",
+        "guideID": "forever/alliance/40-50/01-stranglethorn-vale",
+        "revision": 4,
+        "evidence": {
+          "sourceFile": "data/Forever/foreverQuestDB.lua",
+          "sourceUrl": "https://github.com/Questie/QuestieDB/blob/e1652ce62113c152da682baf2d6fb85f1396bcfb/data/Forever/foreverQuestDB.lua#L385-L386",
+          "sourceSha256": "621d4a1670232c047e7d171d8f1fdbd31581458935ee59dd70836016838dc942",
+          "spawns": "https://guide.wow4ever.se/en/npc/1557",
+          "quest": "https://guide.wow4ever.se/en/quests/349",
+          "reason": "Fin Fizqueta pide el corazón de Mokk en la misión 348. Unbagwa recibe diez colmillos en la entrega repetible 349 para invocarlo. Los gorilas viejos del Valle del Velo de Bruma sueltan los colmillos."
+        }
+      },
+      {
+        "id": "stranglethorn-unbagwa-horde-2",
+        "guideID": "forever/horde/40-50/01-stranglethorn-vale",
+        "revision": 2,
+        "evidence": {
+          "sourceFile": "data/Forever/foreverQuestDB.lua",
+          "sourceUrl": "https://github.com/Questie/QuestieDB/blob/e1652ce62113c152da682baf2d6fb85f1396bcfb/data/Forever/foreverQuestDB.lua#L385-L386",
+          "sourceSha256": "621d4a1670232c047e7d171d8f1fdbd31581458935ee59dd70836016838dc942",
+          "spawns": "https://guide.wow4ever.se/en/npc/1557",
+          "quest": "https://guide.wow4ever.se/en/quests/349",
+          "reason": "Fin Fizqueta pide el corazón de Mokk en la misión 348. Unbagwa recibe diez colmillos en la entrega repetible 349 para invocarlo. Los gorilas viejos del Valle del Velo de Bruma sueltan los colmillos."
         }
       }
     ],
@@ -45507,5 +45597,5 @@
     "Las notas fuente se preservan, pero su redacción no prueba que el tracker muestre el trabajo en el momento adecuado.",
     "No se comprueba aquí la capacidad del diario, duración de escoltas/objetos, nivel dinámico ni disponibilidad real de NPCs."
   ],
-  "inputSha256": "cabeb388848f2661a4a331fb73962bbcc0cea843a8be2dbcaca6a08934108d9f"
+  "inputSha256": "43925224444b2bce873a5ceb96c1ef64412d8f9d828dd897774e6f3956a8b7aa"
 }
