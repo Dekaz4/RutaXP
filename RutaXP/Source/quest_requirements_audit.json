@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "scope": {
     "guides": 57,
-    "questIDs": 1901,
-    "acceptances": 2292,
-    "withReportedEvidence": 1852,
+    "questIDs": 1900,
+    "acceptances": 2290,
+    "withReportedEvidence": 1851,
     "withoutReportedEvidence": 49
   },
   "sourceCommits": {
@@ -37,7 +37,7 @@
     "att-zones-kalimdor-moonglade-lua": "b50b6d8335d56a215bb3053811745f617532cc14"
   },
   "crossSourceReviewCounts": {
-    "active_parent_not_explicit_in_att": 5,
+    "active_parent_not_explicit_in_att": 4,
     "corroborated_single_completed_parent": 38,
     "no_att_record_in_reviewed_sources": 1,
     "parent_breadcrumb": 14,
@@ -47,8 +47,8 @@
   "counts": {
     "additional_gate_review": 5,
     "level_conflict_review": 12,
-    "missing_active_parent": 10,
-    "missing_prerequisite": 49,
+    "missing_active_parent": 8,
+    "missing_prerequisite": 47,
     "no_source_data": 53,
     "prerequisite_conflict_review": 46,
     "selector_conflict_review": 35,
@@ -199,10 +199,9 @@
     },
     {
       "guideID": "forever/alliance/40-50/01-stranglethorn-vale",
-      "acceptances": 53,
+      "acceptances": 52,
       "findings": {
-        "missing_active_parent": 1,
-        "missing_prerequisite": 2,
+        "missing_prerequisite": 1,
         "no_source_data": 1,
         "prerequisite_conflict_review": 3,
         "selector_conflict_review": 1,
@@ -419,10 +418,8 @@
     },
     {
       "guideID": "forever/horde/40-50/01-stranglethorn-vale",
-      "acceptances": 31,
+      "acceptances": 30,
       "findings": {
-        "missing_active_parent": 1,
-        "missing_prerequisite": 1,
         "prerequisite_conflict_review": 3
       }
     },
@@ -3816,64 +3813,6 @@
     },
     {
       "guideID": "forever/alliance/40-50/01-stranglethorn-vale",
-      "step": 26,
-      "goal": 2,
-      "questID": 349,
-      "title": "La fiebre de Tuercespina",
-      "crossSourceReview": "active_parent_not_explicit_in_att",
-      "kind": "missing_prerequisite",
-      "field": "prerequisites",
-      "authored": {
-        "all": [],
-        "any": []
-      },
-      "reported": {
-        "all": [
-          -348
-        ],
-        "any": []
-      },
-      "evidence": [],
-      "dependencyLocations": {
-        "-348": [
-          {
-            "step": 19,
-            "goal": 2,
-            "action": "accept"
-          },
-          {
-            "step": 27,
-            "goal": 2,
-            "action": "collect"
-          },
-          {
-            "step": 28,
-            "goal": 5,
-            "action": "turnin"
-          }
-        ]
-      }
-    },
-    {
-      "guideID": "forever/alliance/40-50/01-stranglethorn-vale",
-      "step": 26,
-      "goal": 2,
-      "questID": 349,
-      "title": "La fiebre de Tuercespina",
-      "crossSourceReview": "active_parent_not_explicit_in_att",
-      "kind": "missing_active_parent",
-      "field": "parent",
-      "authored": null,
-      "reported": 348,
-      "evidence": [
-        {
-          "source": "everythingquests",
-          "line": 17257
-        }
-      ]
-    },
-    {
-      "guideID": "forever/alliance/40-50/01-stranglethorn-vale",
       "step": 37,
       "goal": 4,
       "questID": 1271,
@@ -6901,64 +6840,6 @@
     },
     {
       "guideID": "forever/horde/40-50/01-stranglethorn-vale",
-      "step": 10,
-      "goal": 1,
-      "questID": 349,
-      "title": "La fiebre de Tuercespina",
-      "crossSourceReview": "active_parent_not_explicit_in_att",
-      "kind": "missing_prerequisite",
-      "field": "prerequisites",
-      "authored": {
-        "all": [],
-        "any": []
-      },
-      "reported": {
-        "all": [
-          -348
-        ],
-        "any": []
-      },
-      "evidence": [],
-      "dependencyLocations": {
-        "-348": [
-          {
-            "step": 3,
-            "goal": 1,
-            "action": "accept"
-          },
-          {
-            "step": 12,
-            "goal": 2,
-            "action": "collect"
-          },
-          {
-            "step": 21,
-            "goal": 9,
-            "action": "turnin"
-          }
-        ]
-      }
-    },
-    {
-      "guideID": "forever/horde/40-50/01-stranglethorn-vale",
-      "step": 10,
-      "goal": 1,
-      "questID": 349,
-      "title": "La fiebre de Tuercespina",
-      "crossSourceReview": "active_parent_not_explicit_in_att",
-      "kind": "missing_active_parent",
-      "field": "parent",
-      "authored": null,
-      "reported": 348,
-      "evidence": [
-        {
-          "source": "everythingquests",
-          "line": 17257
-        }
-      ]
-    },
-    {
-      "guideID": "forever/horde/40-50/01-stranglethorn-vale",
       "step": 15,
       "goal": 5,
       "questID": 598,
@@ -7663,6 +7544,6 @@
     "Local dependency locations are diagnostic; this audit does not assume a previous zone was completed.",
     "No runtime quest completion, profession or player's progress is modified by this audit."
   ],
-  "inputSha256": "d027afd708b87e82c708b74d89cbbd24909019f64e4942e639d4b34a931ee200",
+  "inputSha256": "43925224444b2bce873a5ceb96c1ef64412d8f9d828dd897774e6f3956a8b7aa",
   "evidenceSha256": "ab0615cda0740566797134b91d400f1c8e9ad858a12e53005f7a2e98ac742c89"
 }

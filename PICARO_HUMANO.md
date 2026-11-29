@@ -8,7 +8,7 @@ Si usas Mutilar, conserva una daga para cada mano. Las hachas de una mano tambi�
 
 En Páramos de Poniente, la Hermandad de los Defias abre una cadena opcional para grupo. Con la misión final, entrega la cabeza de VanCleef tras hacer las Minas de la Muerte para elegir la Túnica de Páramos de Poniente (+11 agilidad y +5 aguante).
 
-Los números de paso y fila son los del addon. Las coordenadas usan el mapa del catálogo de origen. Hay 80 filas con requisitos o discrepancias entre fuentes señalados para revisión. Lingotes Forjaluz (526) usa la corrección específica de Forever: primero Hierro Forjaluz (321), y después una de las dos alternativas de lingotes. La referencia antigua que exige 324 se conserva en la auditoría para mostrar la discrepancia. Los tiempos de viaje quedan pendientes de medir en el juego.
+Los números de paso y fila son los del addon. Las coordenadas usan el mapa del catálogo de origen. Hay 79 filas con requisitos o discrepancias entre fuentes señalados para revisión. Lingotes Forjaluz (526) usa la corrección específica de Forever: primero Hierro Forjaluz (321), y después una de las dos alternativas de lingotes. La referencia antigua que exige 324 se conserva en la auditoría para mostrar la discrepancia. Los tiempos de viaje quedan pendientes de medir en el juego.
 
 | Capítulo | Pasos | Acciones compatibles / examinadas | Revisión |
 |---|---:|---:|---|
@@ -1736,9 +1736,9 @@ La única acción en la visita tras los barcos es la entrega opcional 608. Pospo
 | 24.5 | Aceptar · El enigma de Cortello (#624) | Criba de Cortello · desde nivel 35 · desvío opcional en solitario |
 | 25.1 | Recoger · Tallos de juncos akiris (#617) | Junco akiris ×10 · mapa 1434 · 28.21, 64.41 |
 | 26.1 | Recoger · Asusta a Trémulo (#606) | Tripas de Velo de Bruma ×5 · Gorila del Valle Velo de Bruma viejo · mapa 1434 · 30.88, 66.73 |
-| 26.2 | Aceptar · La fiebre de Tuercespina (#349) | Médico brujo Unbagwa · desde nivel 32 · mapa 1434 · 35.27, 60.41 · posible misión simultánea · posible previa adicional |
-| 26.3 | Recoger · La fiebre de Tuercespina (#349) | Colmillo de gorila · mapa 1434 · 35.09, 60.75 |
-| 27.1 | Entregar · La fiebre de Tuercespina (#349) | Médico brujo Unbagwa · mapa 1434 · 35.27, 60.41 |
+| 26.2 | Indicación · Colmillos para el ritual |  |
+| 26.3 | Recoger · La fiebre de Tuercespina (#349) | Colmillo de gorila ×10 · Gorila del Valle Velo de Bruma viejo · mapa 1434 · 31.15, 67.93 |
+| 27.1 | Entregar · La fiebre de Tuercespina (#349) | Colmillo de gorila ×10 · mapa 1434 · 35.27, 60.41 |
 | 27.2 | Recoger · La fiebre de Tuercespina (#348) | Corazón de Mokk · Mokk el Salvaje · mapa 1434 · 35.05, 60.88 |
 | 28.1 | Entregar · Asusta a Trémulo (#606) | Phillipe el "Trémulo" · mapa 1434 · 26.9, 73.59 |
 | 28.2 | Aceptar · Vuelve con MacKinley (#607) | Phillipe el "Trémulo" · desde nivel 30 · previa 606 · mapa 1434 · 26.9, 73.59 |

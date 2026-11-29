@@ -1630,7 +1630,6 @@ ns.deferredQuestOffers = {
     [29] = "Tiene un límite de tiempo.",
     [212] = "Tiene un límite de tiempo.",
     [219] = "Empieza una escolta.",
-    [349] = "Es una entrega repetible.",
     [401] = "Inicia una escena o un encuentro.",
     [435] = "Empieza una escolta.",
     [590] = "Inicia una escena o un encuentro.",

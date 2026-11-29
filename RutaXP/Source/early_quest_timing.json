@@ -40,7 +40,6 @@
         9422
       ],
       "repeatable": [
-        349,
         1191,
         1878,
         2881,
@@ -355,5 +354,5 @@
       8280
     ]
   ],
-  "npcQuestIDsSha256": "ca2fe2d7558be2aa0534ec92549e5ed5c61964bf990f3746f113d953794b7e8f"
+  "npcQuestIDsSha256": "aecf556d8c434f9038163cbe236e8901a1f3b768f6f5c4acf09debdb7d8cb8aa"
 }
