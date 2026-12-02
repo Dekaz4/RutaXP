@@ -82,6 +82,107 @@ function Assert-Wtf { param([string]$Addons)
     Assert-True ([IO.File]::ReadAllText((Join-Path $client 'WTF\Account\untouched.lua')) -eq '-- never touch WTF') 'WTF changed.'
     Assert-True ([IO.File]::ReadAllText((Join-Path $Addons 'OtherAddon\keep.lua')) -eq '-- other addon') 'Another addon changed.'
 }
+function Complete-FixtureSuite { param([string]$Root, [string]$PackageRoot)
+    # Simulate the constructor's committed result so the launcher can validate the recorded version and modules.
+    $toc = [IO.File]::ReadAllText((Join-Path $PackageRoot 'RutaXP.toc')) + "`n## X-RutaXP-Embedded: OpenMap, ForeverDungeonJournal, RXPGuides`n"
+    $toc += "## X-RutaXP-Journey-UI: 4.00.13" + [Environment]::NewLine
+    foreach ($scriptFile in @('Modules/Journey/ui/UI.lua','Modules/Journey/ui/TaskDetailContainers.lua','Modules/Journey/lib/TomCats/Arrows.lua')) {
+        Put (Join-Path $Root $scriptFile) '-- presentation'
+        $toc += $scriptFile + [Environment]::NewLine
+    }
+    Put (Join-Path $Root 'RutaXP.toc') $toc
+    foreach ($name in @('OpenMap','ForeverDungeonJournal','RXPGuides')) { Put (Join-Path $Root ('Modules\'+$name+'\local.lua')) '-- personal' }
+    Seal $Root
+}
+function Test-LauncherMenu { param([string]$Scenario)
+    # The first argument to Run is empty so the same entry point reads menu keystrokes as a double click.
+    $settings = Join-Path $FixtureRoot 'LocalAppData\RutaXP'
+    $fresh = Join-Path $FixtureRoot 'New game\World of Warcraft\_forever_'
+    if ($Scenario -eq 'menu_multiple') { $fresh = Join-Path $FixtureRoot 'New game\World of Warcraft\_classic_beta_' }
+    $freshAddons = Join-Path $fresh 'Interface\AddOns'
+    if ($Scenario -eq 'menu_change') {
+        # A manually selected legacy client remains usable when returning to the same menu.
+        [IO.Directory]::CreateDirectory($freshAddons) | Out-Null
+    } else {
+        Put (Join-Path $fresh 'WowClassicT.exe') 'Forever fixture'
+    }
+    $retail = Join-Path $FixtureRoot 'Other game\_retail_'
+    Put (Join-Path $retail 'Wow.exe') 'Retail fixture'
+    $remembered = Join-Path $FixtureRoot 'previous location'
+    $choices = New-Object 'Collections.Generic.List[string]'
+    $folders = New-Object 'Collections.Generic.Queue[string]'
+    $keys = "1`n"
+    switch ($Scenario) {
+        { $_ -in 'menu_detect', 'menu_moved' } {
+            # A previous installation left AddOns behind, but the only executable is in the fresh game.
+            if ($Scenario -eq 'menu_moved') { [RutaXPUpdater.ClientSettings]::Save($settings, 'client', $addons) }
+            $choices.Add($addons)
+            $choices.Add([RutaXPUpdater.UpdaterCore]::ResolveClient($fresh))
+        }
+        'menu_browse' {
+            $folders.Enqueue($retail)
+            $folders.Enqueue([IO.Path]::GetDirectoryName($fresh))
+        }
+        'menu_cancel' {
+            [RutaXPUpdater.ClientSettings]::Save($settings, 'client', $remembered)
+            $choices.Add($addons)
+            $folders.Enqueue($retail)
+            $folders.Enqueue('')
+            $keys = "1`n0`n"
+        }
+        'menu_multiple' {
+            Put (Join-Path ([IO.Path]::GetDirectoryName([IO.Path]::GetDirectoryName($addons))) 'WowClassicB.exe') 'Forever fixture'
+            $choices.Add($addons)
+            $choices.Add([RutaXPUpdater.UpdaterCore]::ResolveClient($fresh))
+            $keys = "1`n2`n"
+        }
+        'menu_change' {
+            [RutaXPUpdater.ClientSettings]::Save($settings, 'client', $addons)
+            $folders.Enqueue($fresh)
+            $keys = "4`n1`n"
+        }
+    }
+    $discover = [Func[Collections.Generic.List[string]]] { return ,$choices }
+    $browse = [Func[string]] {
+        $selection = $folders.Dequeue()
+        if (!$selection) { return [System.Management.Automation.Language.NullString]::Value }
+        return $selection
+    }
+    $setup = [Action[Diagnostics.ProcessStartInfo]] {
+        param($launch)
+        Assert-True ($launch.Arguments -ceq ('--addons "' + $freshAddons + '"')) 'The installer received the wrong game folder.'
+        Assert-True ([IO.File]::ReadAllText($launch.FileName) -ceq 'verified fixture') 'Menu did not use the packaged suite installer.'
+        $installed = [RutaXPInstaller.InstallerCore]::InstallFromDirectory($launch.WorkingDirectory, $freshAddons)
+        Complete-FixtureSuite $installed.Target $launch.WorkingDirectory
+    }
+    $reader = [IO.StringReader]::new($keys)
+    $original = [Console]::In
+    try {
+        [Console]::SetIn($reader)
+        $status = [RutaXPUpdater.Program]::Run(
+            [string[]]@(), $settings, $discover, $browse, $script:Fetch, $setup, $script:IsRunning)
+    } finally {
+        [Console]::SetIn($original)
+        $reader.Dispose()
+    }
+    Assert-True ($status -eq 0) 'Menu did not finish normally.'
+    Assert-True ($folders.Count -eq 0) 'Menu did not process all folder selections.'
+    Assert-Old $target
+    Assert-Wtf $addons
+    Assert-True (![IO.Directory]::Exists((Join-Path $retail 'Interface'))) 'Menu wrote into Retail.'
+    $savedClient = [RutaXPUpdater.ClientSettings]::Load($settings, 'client')
+    $latest = [RutaXPUpdater.ClientSettings]::Load($settings, 'latest')
+    if ($Scenario -eq 'menu_cancel') {
+        Assert-True ($script:FetchCount -eq 0) 'Cancelling triggered a download.'
+        Assert-True ($savedClient -eq $remembered -and !$latest) 'Cancelling changed the remembered settings.'
+        Assert-True (![IO.Directory]::Exists((Join-Path $fresh 'Interface'))) 'Cancelling created AddOns.'
+    } else {
+        Assert-True ($savedClient -eq $freshAddons -and $latest -eq $package.Release.Version) 'Menu did not remember the installed client and version.'
+        $installed = Join-Path $freshAddons 'RutaXP'
+        [RutaXPInstaller.InstallerCore]::Manifest($installed) | Out-Null
+        Assert-True ([IO.File]::ReadAllText((Join-Path $installed 'Core.lua')) -ceq '-- new') 'Option 1 did not install the package in the chosen game.'
+    }
+}
 function Fixture-FileAccess { param([string]$Path)
     # Windows may reorder equivalent inherited allow ACEs while applying the DACL.
     $acl=[IO.File]::GetAccessControl($Path)
@@ -102,10 +203,12 @@ function Patch-ZipLength { param([byte[]]$Bytes,[uint32]$Length)
 
 try {
     $source=New-Addon (Join-Path $FixtureRoot 'source') '0.10.0' 'new'
+    if ($Case -like 'menu_*') { Put (Join-Path $source 'Instalar_Suite_RutaXP.exe') 'verified fixture'; Seal $source }
     $package=New-Package $source
     $addons=New-Client 'Game';$target=New-Addon (Join-Path $addons 'RutaXP') '0.9.0' 'old'
     Use-Package $package
     switch($Case) {
+        { $_ -like 'menu_*' } { Test-LauncherMenu $Case }
         'suite_handoff' {
             $script:launches = 0
             $script:installSuite = $false
@@ -121,16 +224,7 @@ try {
                 if (!$script:installSuite) { throw 'The simulated native installer failed before activation.' }
                 if ($script:launches -le 2) { Assert-Old $target }
                 else { Assert-True ([IO.File]::ReadAllText((Join-Path $target 'Modules\OpenMap\local.lua')) -ceq '-- personal') 'The updater replaced the previous suite with a public shell.' }
-                # Simulate just the constructor's committed result. Its real rollback is exercised in test_personal_suite_install.
-                $toc = [IO.File]::ReadAllText((Join-Path $source 'RutaXP.toc')) + "`n## X-RutaXP-Embedded: OpenMap, ForeverDungeonJournal, RXPGuides`n"
-                $toc += "## X-RutaXP-Journey-UI: 4.00.13" + [Environment]::NewLine
-                foreach ($scriptFile in @('Modules/Journey/ui/UI.lua','Modules/Journey/ui/TaskDetailContainers.lua','Modules/Journey/lib/TomCats/Arrows.lua')) {
-                    Put (Join-Path $target $scriptFile) '-- presentation'
-                    $toc += $scriptFile + [Environment]::NewLine
-                }
-                Put (Join-Path $target 'RutaXP.toc') $toc
-                foreach ($name in @('OpenMap','ForeverDungeonJournal','RXPGuides')) { Put (Join-Path $target ('Modules\'+$name+'\local.lua')) '-- personal' }
-                Seal $target
+                Complete-FixtureSuite $target $source
             }
             Assert-Throws { [RutaXPUpdater.UpdaterCore]::Update($addons,$false,$null,$script:Fetch,$script:IsRunning,$null,$show) }
             Assert-Old $target
@@ -339,6 +433,10 @@ try {
             [RutaXPUpdater.ClientSettings]::Save($settings,'client',$addons)
             Assert-True ([RutaXPUpdater.ClientSettings]::Load($settings,'client') -eq $addons) 'Client was not remembered.'
             $other=New-Client 'SecondComputer'
+            foreach ($installedAddons in @($addons, $other)) {
+                $clientRoot = [IO.Path]::GetDirectoryName([IO.Path]::GetDirectoryName($installedAddons))
+                Put (Join-Path $clientRoot 'WowClassicB.exe') 'Forever fixture'
+            }
             $script:clientChoices = New-Object 'Collections.Generic.List[string]'
             $script:clientChoices.Add($other)
             $discover = [Func[Collections.Generic.List[string]]] { return ,$script:clientChoices }
@@ -359,8 +457,11 @@ try {
             $script:clientChoices.RemoveAt(1)
             $explicitPick=[Func[Collections.Generic.List[string],string]]{param($choices) return $addons}
             Assert-True ([RutaXPUpdater.Program]::SelectClient($settings,'--choose-client',$discover,$explicitPick) -eq $addons) 'Option 4 must allow a different client even with just one discovery.'
-            [RutaXPUpdater.ClientSettings]::Save($settings,'client',$other)
-            Assert-True ([RutaXPUpdater.ClientSettings]::Load($settings,'client') -eq $other) 'Client path was not changed.'
+            $noDialog = [Func[string]] { throw 'A command with an explicit client opened the folder picker.' }
+            $status = [RutaXPUpdater.Program]::Run(
+                [string[]]@('--choose-client','--client',$other), $settings, $neverDiscover, $noDialog, $script:Fetch, $null, $script:IsRunning)
+            Assert-True ($status -eq 0 -and $script:FetchCount -eq 0) 'The choose-client command must exit without installing.'
+            Assert-True ([RutaXPUpdater.ClientSettings]::Load($settings,'client') -eq $other) 'The choose-client command did not save its explicit path.'
             Assert-Throws {[RutaXPUpdater.ClientSettings]::Save($settings,'..\WTF','bad')}
             Assert-Throws {[RutaXPUpdater.ClientSettings]::Load($settings,'..\WTF')}
             Assert-Wtf $addons

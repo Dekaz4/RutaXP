@@ -62,6 +62,15 @@ namespace RutaXPInstaller
             }
         }
 
+        static readonly string[] GameExecutables = { "Wow.exe", "WowB.exe", "WowClassic.exe", "WowClassicB.exe", "WowT.exe", "WowClassicT.exe", "WowForever.exe" };
+
+        internal static bool HasGameExecutable(string path)
+        {
+            foreach (string name in GameExecutables)
+                if (File.Exists(Path.Combine(path, name))) return true;
+            return false;
+        }
+
         public static bool IsForeverClient(string path)
         {
             if (!Directory.Exists(path)) return false;
@@ -69,7 +78,7 @@ namespace RutaXPInstaller
             bool foreverFolder = leaf.Equals("_classic_beta_", StringComparison.OrdinalIgnoreCase) || leaf.Equals("_forever_", StringComparison.OrdinalIgnoreCase);
             if (!foreverFolder && leaf.StartsWith("_", StringComparison.Ordinal) && leaf.EndsWith("_", StringComparison.Ordinal)) return false;
             if (foreverFolder && Directory.Exists(Path.Combine(path, "Interface", "AddOns"))) return true;
-            foreach (string name in new string[] { "Wow.exe", "WowB.exe", "WowClassic.exe", "WowClassicB.exe", "WowForever.exe" })
+            foreach (string name in GameExecutables)
             {
                 string exe = Path.Combine(path, name);
                 if (!File.Exists(exe)) continue;
@@ -113,7 +122,7 @@ namespace RutaXPInstaller
         public static List<string> FindWoWAddonFolders()
         {
             List<string> roots = new List<string>();
-            foreach (string name in new string[] { "Wow", "WowB", "WowClassic", "WowClassicB", "WowForever", "WorldOfWarcraft", "Wow-64" })
+            foreach (string name in new string[] { "Wow", "WowB", "WowClassic", "WowClassicB", "WowT", "WowClassicT", "WowForever", "WorldOfWarcraft", "Wow-64" })
                 try
                 {
                     foreach (Process process in Process.GetProcessesByName(name))
@@ -137,6 +146,27 @@ namespace RutaXPInstaller
                                 foreach (string property in new string[] { "InstallPath", "Path", "Install_Path" })
                                 { string path = key.GetValue(property) as string; if (!string.IsNullOrEmpty(path)) roots.Add(path); }
                     } catch { }
+            foreach (RegistryView view in new[] { RegistryView.Registry32, RegistryView.Registry64 })
+                foreach (RegistryHive hive in new[] { RegistryHive.LocalMachine, RegistryHive.CurrentUser })
+                    try
+                    {
+                        using (RegistryKey system = RegistryKey.OpenBaseKey(hive, view))
+                        using (RegistryKey uninstall = system.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"))
+                        {
+                            if (uninstall == null) continue;
+                            foreach (string name in uninstall.GetSubKeyNames())
+                            {
+                                if (!name.StartsWith("World of Warcraft", StringComparison.OrdinalIgnoreCase)) continue;
+                                using (RegistryKey game = uninstall.OpenSubKey(name))
+                                {
+                                    string location = game == null ? null : game.GetValue("InstallLocation") as string;
+                                    if (!string.IsNullOrWhiteSpace(location)) roots.Add(location);
+                                }
+                            }
+                        }
+                    } catch (System.Security.SecurityException) { }
+                      catch (UnauthorizedAccessException) { }
+                      catch (IOException) { }
             string[] common = new string[] { @"World of Warcraft", @"Program Files (x86)\World of Warcraft", @"Program Files\World of Warcraft", @"Games\World of Warcraft", @"Juegos\World of Warcraft", @"WOW\World of Warcraft", @"WOW", @"WoW Forever", @"World of Warcraft Forever", @"Forever" };
             foreach (DriveInfo drive in DriveInfo.GetDrives())
                 try

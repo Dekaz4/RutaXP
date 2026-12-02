@@ -63,14 +63,17 @@ class LocalSuiteInstallTests(unittest.TestCase):
         return result.stdout
 
     def test_first_install_on_unlaunched_client_with_no_addons_folder(self):
-        game = self.work / "PC nuevo/World of Warcraft/_forever_"
-        game.mkdir(parents=True)
-        (game / "Wow.exe").touch()
-        self.client = game / "Interface/AddOns"  # The old launcher passes this path.
-        self.script("-Archive", self.archive, "-IncludeLFG")
-        self.assertTrue((self.client / "RutaXP/Suite.lua").is_file())
-        self.assertTrue((self.client / "LFGForeverLanguageSpanish/Spanish.lua").is_file())
-        self.assertFalse((game / "WTF").exists())
+        for flavor, exe in (("_forever_", "Wow.exe"), ("_classic_beta_", "WowT.exe"),
+                            ("_classic_beta_", "WowClassicT.exe")):
+            with self.subTest(exe=exe):
+                game = self.work / Path(exe).stem / "World of Warcraft" / flavor
+                game.mkdir(parents=True)
+                (game / exe).touch()
+                self.client = game / "Interface/AddOns"  # The old launcher passes this path.
+                self.script("-Archive", self.archive, "-IncludeLFG")
+                self.assertTrue((self.client / "RutaXP/Suite.lua").is_file())
+                self.assertTrue((self.client / "LFGForeverLanguageSpanish/Spanish.lua").is_file())
+                self.assertFalse((game / "WTF").exists())
 
     @unittest.skipUnless(os.name == "nt", "Windows short paths")
     def test_fresh_client_reached_through_short_windows_path(self):
@@ -385,16 +388,20 @@ class LocalSuiteInstallTests(unittest.TestCase):
         def ps_arg(value):
             return "'" + str(value).replace("'", "''") + "'"
 
-        command = (
-            f"function Get-Process {{ [PSCustomObject]@{{Path={ps_arg(self.client / 'WowClassic.exe')}}} }}; "
-            f"& {ps_arg(SCRIPT)} -Client {ps_arg(self.client)} -Archive {ps_arg(self.archive)}"
-        )
-        result = subprocess.run([POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-                                 "-Command", command], capture_output=True, timeout=30)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(b"Cierra WoW", result.stderr)
-        self.assertFalse((self.client / "RutaXP-Suite-Backups").exists())
-        self.assertFalse(self.store.exists())
+        for name in ("WowClassic", "WowT", "WowClassicT"):
+            with self.subTest(name=name):
+                exe = self.client / (name + ".exe")
+                command = (
+                    f"function Get-Process([string[]]$Name) {{ if ($Name -contains '{name}') "
+                    f"{{ [PSCustomObject]@{{Path={ps_arg(exe)}}} }} }}; "
+                    f"& {ps_arg(SCRIPT)} -Client {ps_arg(self.client)} -Archive {ps_arg(self.archive)}"
+                )
+                result = subprocess.run([POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                                         "-Command", command], capture_output=True, timeout=30)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(b"Cierra WoW", result.stderr)
+                self.assertFalse((self.client / "RutaXP-Suite-Backups").exists())
+                self.assertFalse(self.store.exists())
 
     def test_mixed_legacy_and_external_history_remains_restorable(self):
         self.script("-Archive", self.archive)

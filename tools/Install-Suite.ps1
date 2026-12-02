@@ -355,7 +355,7 @@ if (!$knownFlavor -and $flavorName -match '^_.*_$') {
 }
 $forever = $knownFlavor -and [IO.Directory]::Exists($addons)
 if (!$forever) {
-    foreach ($name in @('Wow.exe', 'WowB.exe', 'WowClassic.exe', 'WowClassicB.exe', 'WowForever.exe')) {
+    foreach ($name in @('Wow.exe', 'WowB.exe', 'WowT.exe', 'WowClassic.exe', 'WowClassicB.exe', 'WowClassicT.exe', 'WowForever.exe')) {
         $exe = ChildPath $game $name
         if ([IO.File]::Exists($exe) -and ($knownFlavor -or [Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileVersion -match '^1\.60\.')) {
             $forever = $true

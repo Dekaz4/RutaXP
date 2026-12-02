@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -759,10 +760,22 @@ namespace RutaXPUpdater
         }
         internal static bool WowRunning()
         {
-            foreach (string name in new string[] { "Wow", "WowB", "WowClassicB", "WowClassic", "WowForever", "Wow-64", "WorldOfWarcraft" })
+            foreach (string name in new string[] { "Wow", "WowB", "WowClassicB", "WowClassic", "WowT", "WowClassicT", "WowForever", "Wow-64", "WorldOfWarcraft" })
                 foreach (Process process in Process.GetProcessesByName(name)) { process.Dispose(); return true; }
             return false;
         }
+        static string GameFolder(string addons)
+        {
+            return Path.GetDirectoryName(Path.GetDirectoryName(addons));
+        }
+
+        static List<string> InstalledClients(List<string> choices)
+        {
+            return choices.Where(addons => InstallerCore.HasGameExecutable(GameFolder(addons)))
+                .OrderByDescending(addons => string.Equals(Path.GetFileName(GameFolder(addons)), "_forever_", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
         public static string SelectClient(string settings, string action, Func<List<string>> discover, Func<List<string>, string> choose)
         {
             if (action != "--choose-client")
@@ -770,41 +783,73 @@ namespace RutaXPUpdater
                 try
                 {
                     string saved = ClientSettings.Load(settings, "client");
-                    if (!string.IsNullOrWhiteSpace(saved)) return UpdaterCore.ResolveClient(saved);
+                    if (!string.IsNullOrWhiteSpace(saved))
+                    {
+                        string addons = UpdaterCore.ResolveClient(saved);
+                        if (action != "--update" || InstallerCore.HasGameExecutable(GameFolder(addons))) return addons;
+                    }
                 }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
                 catch (ArgumentException) { }
                 catch (NotSupportedException) { }
             }
-            List<string> choices = discover();
+            List<string> choices = InstalledClients(discover());
             if (action == "--update" && choices.Count == 1) return choices[0];
             return choose(choices);
         }
-        static string ChooseClient(List<string> choices)
+
+        static string BrowseClient()
         {
-            for (int i = 0; i < choices.Count; i++) Console.WriteLine("  " + (i + 1) + ". " + choices[i]);
-            if (choices.Count > 0)
-            {
-                Console.Write("Cliente (numero; Enter = elegir carpeta): "); string answer = Console.ReadLine(); int index;
-                if (int.TryParse(answer, out index) && index >= 1 && index <= choices.Count) return choices[index - 1];
-            }
             using (FolderBrowserDialog dialog = new FolderBrowserDialog())
             {
-                dialog.Description = "Elige _classic_beta_, _forever_ o su Interface\\AddOns"; dialog.ShowNewFolderButton = false;
-                if (dialog.ShowDialog() != DialogResult.OK) throw new IOException("Seleccion de cliente cancelada.");
-                List<string> resolved = InstallerCore.ResolveDestinations(dialog.SelectedPath);
-                if (resolved.Count == 1) return resolved[0];
-                for (int i = 0; i < resolved.Count; i++) Console.WriteLine("  " + (i + 1) + ". " + resolved[i]);
-                Console.Write("Elige un cliente (numero): "); int index;
-                if (!int.TryParse(Console.ReadLine(), out index) || index < 1 || index > resolved.Count) throw new IOException("Seleccion no valida.");
-                return resolved[index - 1];
+                dialog.Description = "Elige la carpeta de World of Warcraft o de WoW Forever (_forever_, _classic_beta_ o Interface\\AddOns).";
+                dialog.ShowNewFolderButton = false;
+                return dialog.ShowDialog() == DialogResult.OK ? dialog.SelectedPath : null;
+            }
+        }
+
+        static string ChooseClient(List<string> choices, Func<string> browse)
+        {
+            if (choices.Count == 0) Console.WriteLine("Elige la carpeta donde Battle.net ha instalado WoW Forever en este PC.");
+            while (true)
+            {
+                if (choices.Count > 0)
+                {
+                    for (int i = 0; i < choices.Count; i++) Console.WriteLine("  " + (i + 1) + ". " + GameFolder(choices[i]));
+                    Console.Write("Elige tu cliente (numero), Enter para buscar otra carpeta o 0 para cancelar: ");
+                    string answer = Console.ReadLine();
+                    if (answer == null || answer.Trim() == "0") return null;
+                    if (!string.IsNullOrWhiteSpace(answer))
+                    {
+                        int index;
+                        if (int.TryParse(answer, out index) && index >= 1 && index <= choices.Count) return choices[index - 1];
+                        Console.WriteLine("Elige uno de los numeros de la lista.");
+                        continue;
+                    }
+                }
+                string path = browse();
+                if (path == null) return null;
+                try
+                {
+                    choices = InstallerCore.ResolveDestinations(path);
+                    List<string> installed = InstalledClients(choices);
+                    if (installed.Count > 0) choices = installed;
+                    if (choices.Count == 1) return choices[0];
+                }
+                catch (Exception problem)
+                {
+                    if (!(problem is IOException || problem is UnauthorizedAccessException || problem is ArgumentException || problem is NotSupportedException)) throw;
+                    Console.WriteLine(problem.Message + " Vuelve a elegir la carpeta o pulsa Cancelar.");
+                    choices = new List<string>();
+                }
             }
         }
         static string Menu()
         {
             Console.WriteLine("\nRUTAXP: INSTALACION, ACTUALIZACION Y RECUPERACION\n1. Instalar o actualizar la suite desde GitHub\n2. Reparar (descargar de nuevo)\n3. Restaurar copia del antiguo paquete publico\n4. Elegir cliente\n5. Instalar la suite con el constructor incluido\n0. Salir");
             Console.Write("Opcion (Enter = 1): "); string value = Console.ReadLine();
+            if (value == null) return null;
             if (string.IsNullOrWhiteSpace(value)) value = "1";
             switch (value) { case "1": return "--update"; case "2": return "--repair"; case "3": return "--restore"; case "4": return "--choose-client"; case "5": return "--install-bundled"; case "0": return null; default: throw new IOException("Opcion no valida."); }
         }
@@ -841,6 +886,13 @@ namespace RutaXPUpdater
         [STAThread]
         public static int Main(string[] args)
         {
+            return Run(args, ClientSettings.DirectoryPath, InstallerCore.FindWoWAddonFolders, BrowseClient,
+                FetchReleaseFile, InstallSuite, WowRunning);
+        }
+
+        public static int Run(string[] args, string settings, Func<List<string>> discover, Func<string> browse,
+            Func<string, long, byte[]> fetch, Action<ProcessStartInfo> suiteSetup, Func<bool> running)
+        {
             bool interactive = args.Length == 0;
             Mutex installation = null;
             try
@@ -859,27 +911,43 @@ namespace RutaXPUpdater
                     }
                     else throw new IOException("Argumento desconocido: " + arg);
                 }
-                if (interactive) action = Menu(); else if (action == null) action = "--update";
-                if (action == null) return 0;
-                string settings = ClientSettings.DirectoryPath;
-                string addons = client == null ? SelectClient(settings, action, InstallerCore.FindWoWAddonFolders, ChooseClient) : UpdaterCore.ResolveClient(client);
-                Console.WriteLine("Cliente: " + Path.GetDirectoryName(Path.GetDirectoryName(addons)));
-                if (action != "--choose-client")
+                if (action == null) action = "--update";
+                string addons;
+                string selectedThisSession = null;
+                while (true)
                 {
-                    installation = TryBeginInstallation(addons);
-                    if (installation == null)
+                    if (interactive) action = Menu();
+                    if (action == null) return 0;
+                    string explicitClient = action == "--choose-client" ? client : (client ?? selectedThisSession);
+                    addons = explicitClient == null
+                        ? SelectClient(settings, action, discover, choices => ChooseClient(choices, browse))
+                        : UpdaterCore.ResolveClient(explicitClient);
+                    if (addons == null)
                     {
-                        Console.WriteLine("Ya hay otra instalacion de RutaXP en curso para este cliente. Sigue el progreso en la primera ventana.");
-                        return 0;
+                        Console.WriteLine("Seleccion de cliente cancelada.");
+                        if (interactive) continue;
+                        return 1;
                     }
+                    Console.WriteLine("Cliente: " + GameFolder(addons));
+                    if (action != "--choose-client") break;
+                    ClientSettings.Save(settings, "client", addons);
+                    Console.WriteLine("Cliente recordado en este ordenador.");
+                    if (!interactive) return 0;
+                    selectedThisSession = addons;
+                    Console.WriteLine("Pulsa 1 en el menu para instalar o actualizar en este cliente.");
+                }
+                installation = TryBeginInstallation(addons);
+                if (installation == null)
+                {
+                    Console.WriteLine("Ya hay otra instalacion de RutaXP en curso para este cliente. Sigue el progreso en la primera ventana.");
+                    return 0;
                 }
                 ClientSettings.Save(settings, "client", addons);
-                if (action == "--choose-client") { Console.WriteLine("Cliente recordado. Cada ordenador guarda su propia ruta."); return 0; }
                 if (action == "--install-bundled")
                 {
                     UpdateResult bundled;
                     using (Stream stream = OpenBundled())
-                        bundled = UpdaterCore.InstallBundled(stream, addons, WowRunning, null, InstallSuite);
+                        bundled = UpdaterCore.InstallBundled(stream, addons, running, null, suiteSetup);
                     Console.WriteLine("Suite RutaXP " + bundled.Version + " instalada y verificada en " + bundled.Target + ".");
                     return 0;
                 }
@@ -894,14 +962,14 @@ namespace RutaXPUpdater
                         if (!string.IsNullOrWhiteSpace(answer) && !int.TryParse(answer, out index) || index < 1 || index > copies.Count) throw new IOException("Seleccion no valida.");
                         backup = copies[index - 1].Name;
                     }
-                    InstallResult restored = UpdaterCore.Restore(addons, backup, WowRunning, null);
+                    InstallResult restored = UpdaterCore.Restore(addons, backup, running, null);
                     Console.WriteLine("Copia restaurada y validada. No se ha abierto el juego. Copia conservada: " + restored.Backup);
                     Console.WriteLine("Abre WoW desde su acceso habitual. Actualizar volvera a instalar la ultima version publicada."); return 0;
                 }
                 string floor = null;
                 try { floor = ClientSettings.Load(settings, "latest"); if (floor != null) UpdaterCore.StableVersion(floor); } catch (IOException) { floor = null; }
                 Console.WriteLine("Consultando la ultima version publica de Dekaz4/RutaXP...");
-                UpdateResult result = UpdaterCore.Update(addons, action == "--repair", floor, FetchReleaseFile, WowRunning, null, InstallSuite, OpenBundled);
+                UpdateResult result = UpdaterCore.Update(addons, action == "--repair", floor, fetch, running, null, suiteSetup, OpenBundled);
                 ClientSettings.Save(settings, "latest", result.Version);
                 Console.WriteLine(result.Changed ? "Suite RutaXP " + result.Version + " instalada y verificada en " + result.Target + "."
                     : "RutaXP " + result.Version + " ya esta al dia.");

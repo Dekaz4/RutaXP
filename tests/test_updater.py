@@ -49,6 +49,12 @@ class UpdaterTests(unittest.TestCase):
     def test_activation_failure_and_wow_starting_during_commit_roll_back(self): self.check_case("rollback")
     def test_restore_is_validated_local_to_client_and_preserves_both_copies(self): self.check_case("restore")
     def test_running_game_blocks_changes_and_local_settings_can_change_client(self): self.check_case("settings")
+    def test_option_1_finds_a_fresh_game_among_leftover_folders(self): self.check_case("menu_detect")
+    def test_option_1_replaces_a_remembered_addons_folder_without_the_game(self): self.check_case("menu_moved")
+    def test_option_1_retries_a_wrong_folder_and_installs_immediately(self): self.check_case("menu_browse")
+    def test_option_1_cancellation_preserves_settings_and_both_clients(self): self.check_case("menu_cancel")
+    def test_option_1_asks_which_live_client_to_use(self): self.check_case("menu_multiple")
+    def test_option_4_returns_to_the_menu_for_installation(self): self.check_case("menu_change")
     def test_embedded_offline_install_repair_downgrade_and_rollback(self): self.check_case("bundled")
     def test_embedded_personal_suite_is_preserved_on_public_update_repair_and_bundled_install(self):
         self.check_case("personal")

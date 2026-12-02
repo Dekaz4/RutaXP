@@ -29,7 +29,7 @@ function Test-RutaXPForeverClient {
     $foreverFolder = $folder -in @('_classic_beta_', '_forever_')
     if (!$foreverFolder -and $folder.StartsWith('_') -and $folder.EndsWith('_')) { return $false }
     if ($foreverFolder -and [IO.Directory]::Exists((Join-Path $Path 'Interface\AddOns'))) { return $true }
-    foreach ($name in @('Wow.exe', 'WowB.exe', 'WowClassic.exe', 'WowClassicB.exe', 'WowForever.exe')) {
+    foreach ($name in @('Wow.exe', 'WowB.exe', 'WowT.exe', 'WowClassic.exe', 'WowClassicB.exe', 'WowClassicT.exe', 'WowForever.exe')) {
         $exe = Join-Path $Path $name
         if (Test-Path -LiteralPath $exe -PathType Leaf) {
             if ($foreverFolder) { return $true }

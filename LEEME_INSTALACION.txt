@@ -1,7 +1,7 @@
-RUTAXP 1.2.31 PARA WOW FOREVER
+RUTAXP 1.2.32 PARA WOW FOREVER
 
 1. Cierra WoW y abre tu Instalador_RutaXP.exe de siempre.
-2. Pulsa 1. En un PC nuevo, termina primero la instalación de WoW Forever en Battle.net. Si se te pide una ubicación, elige la carpeta _forever_ de ese PC. El instalador prepara Interface\AddOns.
+2. Pulsa 1 también en un PC nuevo. Si RutaXP te pide la ubicación de WoW, selecciona la carpeta _forever_. El instalador guarda la carpeta y continúa en la misma ventana. Usa la opción 4 si quieres cambiar de cliente.
 3. Entra con tu personaje. El panel de Journey muestra su capítulo de RutaXP 0.7.36.
 4. Pulsa el título del panel para elegir otro capítulo. /rutaxp zona busca una guía según tu zona, nivel y diario.
 5. La llave del minimapa abre un desplegable con las mazmorras y sus alas. Elige una para revisar las misiones. Pulsa Preparar mazmorra o Retomar preparación cuando quieras seguirla con la brújula. Puedes arrastrarla por el borde. Pulsa M para el mapa, /dj para el diario de mazmorras y N para los talentos.

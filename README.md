@@ -1,12 +1,12 @@
 # RutaXP para WoW Forever
 
-RutaXP 1.2.31 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
+RutaXP 1.2.32 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
 
 ## Actualizar
 
 Con WoW cerrado, abre **Instalador_RutaXP.exe** y pulsa **1**. Los instaladores desde la versión 1.0.2 reciben el constructor actualizado desde GitHub. Si conservas el ejecutable de la serie 0.7, 1.0.0 o 1.0.1, sustituye ese archivo una vez por [el instalador actual](https://github.com/Dekaz4/RutaXP/releases/latest/download/Instalador_RutaXP.exe). El instalador guarda las copias de recuperación fuera de la carpeta que actualiza Battle.net y traslada allí las copias anteriores. Si tienes el cliente en `E:\WOW\World of Warcraft\_forever_`, las encontrarás en `E:\WOW\RutaXP-Suite-Backups\World of Warcraft\_forever_`. Para montar la suite utiliza tus copias locales de OpenMap, Dungeon Journal y Journey, incluidas las de una instalación anterior. Si falta un módulo, la opción 1 descarga y verifica su paquete oficial. También busca los ZIP oficiales en la carpeta Descargas de Windows y en las carpetas configuradas en Chrome, Edge, Brave y Firefox, aunque estén en otra unidad. Si falla la descarga directa de uno de esos dos módulos, el instalador abre la página del autor y espera la descarga. Si el ZIP está en otra carpeta, al final de la espera puedes seleccionarlo en cualquier unidad. Los 29 capítulos de Alianza y los 28 de Horda vienen con RutaXP.
 
-En un PC nuevo, termina de instalar WoW Forever en Battle.net. Si el instalador pide una ubicación, selecciona la carpeta `_forever_` de ese PC. La opción 1 prepara `Interface\AddOns` durante la primera instalación.
+En un PC nuevo, instala WoW Forever en Battle.net, cierra el juego y pulsa **1** en RutaXP. El instalador busca el juego. Si te pide la ubicación, selecciona la carpeta `_forever_` y la instalación continuará en esa misma ventana. La carpeta queda guardada para la próxima actualización. La opción **4** sirve para cambiar de cliente.
 
 La opción 1 comprueba la versión y aplica los cambios incrementales cuando están disponibles. Desde el instalador 1.2.26 también comprueba los precios de mercado aunque la suite ya esté al día. La opción 2 verifica y repara la instalación completa.
 
@@ -68,7 +68,7 @@ Desde la raíz del proyecto y con Python 3.10 o posterior, indica la carpeta de 
 
 ```powershell
 python tools/build_personal_suite.py --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
-python tools/verify_personal_suite.py dist/RutaXP-1.2.31-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
+python tools/verify_personal_suite.py dist/RutaXP-1.2.32-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
 ```
 
 Los créditos y las licencias se encuentran en [NOTICE.md](NOTICE.md) y en `RutaXP/Licenses`.

@@ -27,7 +27,7 @@ from zipfile import ZipFile
 LOCAL_COMPOSE_MODULES = ("OpenMap", "ForeverDungeonJournal")
 INSTALL_VERSIONS = {"OpenMap": "v0.8.11", "ForeverDungeonJournal": "2.1.2", "Journey": "4.00.13"}
 FOREVER_FLAVORS = ("_forever_", "_classic_beta_")
-WOW_EXECUTABLES = ("Wow.exe", "WowB.exe", "WowClassic.exe", "WowClassicB.exe", "WowForever.exe")
+WOW_EXECUTABLES = ("Wow.exe", "WowB.exe", "WowT.exe", "WowClassic.exe", "WowClassicB.exe", "WowClassicT.exe", "WowForever.exe")
 
 
 def resources():
@@ -93,7 +93,7 @@ def client_from(path):
     if clients:
         raise ValueError(f"Hay dos clientes de WoW Forever en {path}. Elige la carpeta del cliente con el que juegas.")
     raise ValueError(f"No se encuentra WoW Forever en {path}. En Battle.net, junto a Jugar, usa Mostrar en el "
-                     "Explorador. En el instalador de RutaXP elige la opción 4 y selecciona la carpeta del cliente.")
+                     "Explorador. En RutaXP selecciona la carpeta _forever_ o _classic_beta_ de esa instalación.")
 
 
 def detect_client():

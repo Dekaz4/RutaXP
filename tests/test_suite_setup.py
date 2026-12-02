@@ -48,6 +48,14 @@ class PortableSuiteSetupTests(unittest.TestCase):
         self.assertEqual(run.call_args.args[0], fresh)
         self.assertFalse(addons.exists(), "Only the installation transaction should create AddOns")
 
+    def test_first_install_accepts_unlaunched_beta_clients(self):
+        for exe in ("WowT.exe", "WowClassicT.exe"):
+            with self.subTest(exe=exe):
+                game = self.work / Path(exe).stem / "_classic_beta_"
+                game.mkdir(parents=True)
+                (game / exe).touch()
+                self.assertEqual(suite_setup.client_from(game / "Interface/AddOns"), game)
+
     def test_rejects_empty_forever_stale_target_and_other_client_flavors(self):
         empty = self.work / "Antiguo/_forever_"
         empty.mkdir(parents=True)
@@ -57,7 +65,7 @@ class PortableSuiteSetupTests(unittest.TestCase):
         (retail / "Wow.exe").touch()
         with patch.object(suite_setup, "forever_executable", return_value=True):
             for path in (empty, empty / "Interface/AddOns", self.work / "ausente", retail):
-                with self.subTest(path=path), self.assertRaisesRegex(ValueError, "opción 4"):
+                with self.subTest(path=path), self.assertRaisesRegex(ValueError, "selecciona la carpeta _forever_"):
                     suite_setup.client_from(path)
         self.assertFalse((empty / "Interface").exists())
 
