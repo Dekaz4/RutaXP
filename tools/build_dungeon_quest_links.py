@@ -515,6 +515,23 @@ def catalog(journal, senda, archive, snapshot):
         if id in work:
             record["workInside"] = True
         result[id] = record
+
+    # A note can point to an optional referral or to a required chain. Only
+    # skip pickups that the journal explicitly marks optional and that no
+    # quest in the catalog lists as a prerequisite.
+    prerequisites = {
+        abs(parent)
+        for record in result.values()
+        for key in ("pre", "preAll")
+        for parent in record.get(key, ())
+    }
+    for target, row in rows.items():
+        link = row.noteQuestLink
+        if link is None or link.id not in rows or link.id in prerequisites:
+            continue
+        intro = rows[link.id]
+        if intro.hideFromMainList and intro.warning == "OPTIONAL, not required":
+            result[link.id]["breadcrumbFor"] = target
     return {
         "dungeons": dungeons,
         "quests": result,

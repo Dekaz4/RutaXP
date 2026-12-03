@@ -1,4 +1,4 @@
-RUTAXP 1.2.32 PARA WOW FOREVER
+RUTAXP 1.2.33 PARA WOW FOREVER
 
 1. Cierra WoW y abre tu Instalador_RutaXP.exe de siempre.
 2. Pulsa 1 también en un PC nuevo. Si RutaXP te pide la ubicación de WoW, selecciona la carpeta _forever_. El instalador guarda la carpeta y continúa en la misma ventana. Usa la opción 4 si quieres cambiar de cliente.

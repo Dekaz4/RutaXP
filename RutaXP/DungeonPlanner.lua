@@ -16,7 +16,8 @@ local function context()
     local _, class, classID = UnitClass("player")
     local faction = UnitFactionGroup("player")
     return {level=UnitLevel("player"), faction=faction, map=C_Map.GetBestMapForUnit("player"),
-        race=race, raceID=raceID, class=class, classID=classID, status={}}
+        race=race, raceID=raceID, class=class, classID=classID, status={},
+        contact=ns:GetQuestContactNPC()}
 end
 
 local function status(ctx, id)
@@ -31,10 +32,16 @@ local function bitSet(mask, bitID)
     return not mask or mask == 0 or not bitID or bitID < 1 or math.floor(mask/2^(bitID-1)) % 2 == 1
 end
 
-local function eligible(ctx, q)
+local function eligible(ctx, q, id)
     if not q or q.unavailable or q.holiday or (q.faction and q.faction ~= ctx.faction)
         or (q.classToken and q.classToken ~= ctx.class) or (q.minLevel or 0) > ctx.level
         or not bitSet(q.classes, ctx.classID) then return false end
+    -- Optional referrals may disappear as soon as the destination quest is taken.
+    -- Only suggest an unaccepted referral during a real offer from its giver.
+    if q.breadcrumbFor and (status(ctx,q.breadcrumbFor) ~= "offered" or not ctx.contact
+        or not q.pickup or q.pickup.npc ~= ctx.contact or not ns:IsQuestOnOpenMenu(id,ctx.contact)) then
+        return false
+    end
     local skill = q.skill or (q.profession == "BLACKSMITHING" and 164) or (q.profession == "MINING" and 186)
     if skill and (not ns.GetProfessionRank or (ns:GetProfessionRank(skill) or 0) <= 0) then return false end
     for _, race in ipairs(q.unavailableRaces or {}) do
@@ -122,7 +129,7 @@ local function planDungeon(ctx, dungeon, inside, handinsOnly)
             else add("work", id, q.work) end
             return
         end
-        if not eligible(ctx, q) then return end
+        if not eligible(ctx, q, id) then return end
         local waiting = false
         for _, parent in ipairs(q.preAll or {}) do
             if not meets(ctx, parent) then
@@ -137,7 +144,7 @@ local function planDungeon(ctx, dungeon, inside, handinsOnly)
                 if meets(ctx, parent) then unlocked = true; break end
                 local n = math.abs(parent)
                 local p = data.quests[n]
-                if p and eligible(ctx, p) then
+                if p and eligible(ctx, p, n) then
                     local rank = (status(ctx,n) ~= "offered" and 4 or 0)
                         + (p.pickup and p.pickup.map == ctx.map and 2 or 0)
                     if not bestScore or rank > bestScore then best, bestScore = n, rank end
@@ -160,7 +167,7 @@ local function planDungeon(ctx, dungeon, inside, handinsOnly)
     for _, id in ipairs(dungeon.quests) do
         local s = status(ctx,id)
         if s == "done" then plan.done = plan.done + 1
-        elseif data.quests[id] and (s ~= "offered" or eligible(ctx,data.quests[id])) then
+        elseif data.quests[id] and (s ~= "offered" or eligible(ctx,data.quests[id],id)) then
             plan.applicable = plan.applicable + 1
             if s == "active" or s == "ready" then plan.held = plan.held + 1 end
             visit(id)
@@ -560,7 +567,8 @@ end
 local driver = CreateFrame("Frame")
 for _, e in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","ZONE_CHANGED_NEW_AREA","QUEST_LOG_UPDATE",
     "QUEST_ACCEPTED","QUEST_TURNED_IN","QUEST_REMOVED","QUEST_WATCH_UPDATE","PLAYER_LEVEL_UP",
-    "GROUP_ROSTER_UPDATE","SUPER_TRACKING_CHANGED","GOSSIP_SHOW","QUEST_GREETING","SKILL_LINES_CHANGED"}) do pcall(driver.RegisterEvent,driver,e) end
+    "GROUP_ROSTER_UPDATE","SUPER_TRACKING_CHANGED","GOSSIP_SHOW","QUEST_GREETING","QUEST_DETAIL",
+    "GOSSIP_CLOSED","QUEST_FINISHED","SKILL_LINES_CHANGED"}) do pcall(driver.RegisterEvent,driver,e) end
 driver:SetScript("OnEvent",function(_,event)
     if ns.char and (event == "QUEST_LOG_UPDATE" or event == "QUEST_WATCH_UPDATE") then ns.WorldQuestFocus.Observe() end
     if ns.char and event == "SUPER_TRACKING_CHANGED" then ns.WorldQuestFocus.TrackingChanged() end

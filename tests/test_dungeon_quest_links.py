@@ -40,6 +40,27 @@ class DungeonQuestLinksTests(unittest.TestCase):
         self.assertTrue(qs[7761].unavailable)
         self.assertIsNone(qs[2930001])  # Punch-card checklist; not a quest ID.
 
+    def test_zulfarrak_introductory_trips_are_optional_and_main_quests_stand_alone(self):
+        quests = self.data.quests
+        for intro, target, contact in ((2769, 2770, 4453), (2861, 2846, 6546), (2864, 2865, 7876)):
+            self.assertEqual(quests[intro].breadcrumbFor, target)
+            self.assertEqual(quests[target].pickup.npc, contact)
+            self.assertIsNone(quests[target].pre)
+            self.assertIsNone(quests[target].preAll)
+            self.assertTrue(quests[target].workInside)
+        # A note also links to the required paladin chain in Scarlet Monastery.
+        self.assertIsNone(quests[79963].breadcrumbFor)
+        self.assertIsNone(quests[79970].breadcrumbFor)
+
+    def test_optional_referrals_never_hide_a_declared_prerequisite(self):
+        quests = self.data.quests
+        for quest in quests.values():
+            if quest.breadcrumbFor:
+                self.assertIsNotNone(quests[quest.breadcrumbFor])
+            for kind in ("pre", "preAll"):
+                for parent in generator.ARRAY(quest[kind]):
+                    self.assertIsNone(quests[abs(parent)].breadcrumbFor)
+
     def test_every_reachable_quest_is_named_and_prerequisites_form_a_dag(self):
         finished, pending = set(), set()
 

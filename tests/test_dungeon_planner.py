@@ -91,7 +91,7 @@ class DungeonPlannerTests(unittest.TestCase):
 
     def login(self):
         self.run_lua('frames={}')
-        for name in ("RestedQuestState", "QuestFocus", "DungeonPlanner"):
+        for name in ("NPCQuestContext", "RestedQuestState", "QuestFocus", "DungeonPlanner"):
             self.load(name)
         self.run_lua('fire("PLAYER_ENTERING_WORLD")')
 
@@ -460,6 +460,73 @@ class DungeonPlannerTests(unittest.TestCase):
             click("later"); assert(not p:IsDetouring())
             assert(p:Repeat("Cripta") and p:IsDetouring()); checkPoint(12,.75,.80)
             assert(ns.char.activeGuide=="outdoor" and ns.char.progress.outdoor==nil)
+        """)
+
+    def test_zulfarrak_does_not_send_a_prepared_player_to_the_three_referrals(self):
+        self.run_lua("""
+            w.level=44; w.map=1455; w.x=.684; w.y=.459
+            local keep={[2769]=true,[2770]=true,[2861]=true,[2846]=true,[2864]=true,[2865]=true}
+            for _,id in ipairs(production.dungeons["Zul'Farrak"].quests) do
+                if not keep[id] then w.done[id]=true end
+            end
+            w.active[2770]=true; w.active[2846]=true; w.active[2865]=true
+            ns.char.dungeonTrips={selected="Zul'Farrak",deferred={},runs={},finished={}}
+        """)
+        self.login()
+        self.run_lua("""
+            local p=ns.DungeonPlanner
+            local function referralsAbsent()
+                for _,id in ipairs({2769,2861,2864}) do
+                    assert(not p:Wants("accept",id))
+                    for _,r in ipairs(p:Rows()) do assert(r.questID~=id) end
+                end
+            end
+            referralsAbsent()
+            checkPoint(1446,.387,.20)
+            assert(p:Hint()=="Ve a la entrada de Zul'Farrak")
+            for _,e in ipairs(p:CatalogOptions()) do
+                if e.key=="Zul'Farrak" then
+                    assert(e.available and #e.tasks==3)
+                    for _,text in ipairs(e.tasks) do assert(text:find("Completa dentro",1,true)) end
+                end
+            end
+            w.ready[2770]=true; update(); referralsAbsent()
+            assert(p:Wants("turnin",2770) and p:Rows()[1].npcName=="Wizzle Pernolatón")
+            w.done[2770]=true; w.active[2770]=nil; update(); referralsAbsent()
+            checkPoint(1446,.387,.20)
+            w.done[2770]=nil; w.ready[2770]=nil; update(); referralsAbsent()
+            assert(p:Wants("accept",2770)); checkPoint(1441,.78,.77)
+        """)
+
+    def test_optional_referral_only_at_an_actual_offer_and_carried_referral_is_preserved(self):
+        self.run_lua("""
+            useFixture({
+                [10]={title="Presentación",breadcrumbFor=11,pickup=point(12,5,5),turnin=point(56,60,30)},
+                [11]={title="Objetivo de la cripta",pickup=point(56,60,30),workInside=true},
+            },{10,11})
+            ns.DungeonQuestData.quests[10].pickup.npc=101
+            function UnitGUID(unit)
+                if unit=="npc" and w.npc then return "Creature-0-0-0-0-"..w.npc.."-123" end
+            end
+            C_GossipInfo={GetAvailableQuests=function() return w.offers end}
+        """)
+        self.login()
+        self.run_lua("""
+            local p=ns.DungeonPlanner
+            assert(p:StartPreparation("Crypt"))
+            checkPoint(56,.60,.30)
+            w.npc=101; w.offers={}; fire("GOSSIP_SHOW"); assert(not p:Wants("accept",10))
+            w.offers={{questID=10}}; w.npc=202; fire("GOSSIP_SHOW"); assert(not p:Wants("accept",10))
+            w.npc=101; fire("GOSSIP_SHOW"); assert(p:Wants("accept",10))
+            w.npc=nil; fire("GOSSIP_CLOSED"); assert(not p:Wants("accept",10))
+            checkPoint(56,.60,.30)
+            w.npc=101; w.active[11]=true; fire("GOSSIP_SHOW")
+            assert(not p:Wants("accept",10)); checkPoint(12,.75,.80)
+            w.ready[11]=true; update(); assert(not p:Wants("accept",10))
+            w.active[11]=nil; w.done[11]=true; update(); assert(not p:Wants("accept",10))
+            w.npc=nil; w.active[10]=true; w.ready[10]=true; update()
+            assert(p:StartPreparation("Crypt") and p:Wants("turnin",10))
+            checkPoint(56,.60,.30)
         """)
 
     def test_real_deadmines_chain_and_event_windows(self):
