@@ -507,6 +507,93 @@ class DungeonPlannerTests(unittest.TestCase):
             assert(not contains("Ir directo") and ns.char.activeGuide=="outdoor")
         """)
 
+    def test_pylon_story_tracks_fragments_repairs_and_turnins_from_the_journal(self):
+        self.run_lua("""
+            w.level=45; w.map=1443; w.x=.62; w.y=.395
+            ns.char.dungeonTrips={selected="Maraudon",deferred={},runs={},finished={Maraudon=true}}
+            w.done[92914]=true; w.active[96010]=true
+            w.items={}; C_Item={GetItemCount=function(id) return w.items[id] or 0 end}
+            w.waypoints[96010]={2652,.35,.464}
+            ns.char.arrow=true
+            function ns:GetArrowWaypoint()
+                return {mapID=1443,x=.682,y=.792,activityDestination=true,activityKey=self.DungeonPlanner:RouteKey()}
+            end
+        """)
+        self.login()
+        self.load("GuideOriginal")
+        self.run_lua("""
+            local p=ns.DungeonPlanner; assert(not p:Wants("turnin",96010))
+            checkPoint(1443,.681,.791); assert(p:Hint():find("Magram"))
+            local m=p:RouteKey()
+            w.objectives[96010]={{numFulfilled=0,numRequired=1},{numFulfilled=0,numRequired=1}}
+            w.waypoints[96010]={1443,.682,.792}; update()
+            checkPoint(1443,.682,.792); assert(p:RouteKey()==m)
+            ns:GetArrowWaypoint()
+            local map,x=ns.OriginalGuidePresentation.Waypoint(); assert(map==1443 and x==.682)
+            w.objectives[96010][1].numFulfilled=1; update()
+            assert(p:RouteKey()~=m and p:Hint():find("Gelkis")); checkPoint(1443,.361,.856)
+            local map,x=ns.OriginalGuidePresentation.Waypoint(); assert(map==1443 and math.abs(x-.361)<.00001)
+            w.objectives[96010]=nil; w.items[255656]=1; fire("BAG_UPDATE_DELAYED")
+        """)
+        self.login()
+        self.run_lua("""
+            local p=ns.DungeonPlanner
+            checkPoint(1443,.361,.856)
+            w.items[255657]=1; fire("BAG_UPDATE_DELAYED")
+            assert(not p:Wants("turnin",96010) and not p:Waypoint())
+            w.ready[96010]=true; update(); assert(p:Wants("turnin",96010)); checkPoint(2652,.35,.464)
+            w.done[96010]=true; w.active[96010]=nil; update(); assert(p:Wants("accept",96018))
+            w.active[96018]=true; w.waypoints[96018]={2652,.729,.232}; update()
+            checkPoint(2652,.46,.781)
+            w.items[255662]=1; w.waypoints[96018]=nil; fire("BAG_UPDATE_DELAYED")
+            checkPoint(2652,.46,.374); assert(p:Hint():find("orbes"))
+            w.items[255667]=4; fire("BAG_UPDATE_DELAYED")
+            checkPoint(2652,.435,.342)
+            w.items[255667]=0; w.objectives[96018]={{finished=true},{finished=true},{finished=false}}; update()
+            checkPoint(2652,.46,.374)
+            w.items[255667]=4; fire("BAG_UPDATE_DELAYED")
+            checkPoint(2652,.73,.233)
+            w.ready[96018]=true; update(); assert(p:Wants("turnin",96018)); checkPoint(2652,.35,.464)
+            w.done[96018]=true; w.active[96018]=nil; update(); assert(p:Wants("accept",93016))
+            w.done[93016]=true; w.done[93394]=true; w.active[93341]=true
+            w.waypoints[93341]={2652,.528,.76}; update()
+            checkPoint(2652,.716,.796)
+            w.ready[93341]=true; update(); checkPoint(2652,.528,.76)
+        """)
+
+    def test_rot_and_regret_leads_out_after_vial_and_survives_finished_visit(self):
+        self.run_lua("""
+            w.level=47; w.map=1443; w.active[93404]=true; w.group=true; w.size=2
+            for _,id in ipairs(production.dungeons.Maraudon.preparationChain) do
+                if id~=93404 then w.done[id]=true end
+            end
+            ns.char.dungeonTrips={selected="Maraudon",deferred={},runs={},finished={Maraudon=true}}
+            w.items={}; C_Item={GetItemCount=function(id) return w.items[id] or 0 end}
+            w.waypoints[93404]={2652,.699,.721}
+        """)
+        self.login()
+        self.run_lua("""
+            local p=ns.DungeonPlanner; checkPoint(1443,.291,.625)
+            w.instance="Maraudon"; w.map=280; fire("PLAYER_ENTERING_WORLD")
+            assert(not p:Waypoint() and p:Hint():find("Rotgrip",1,true))
+            w.waypoints[93404]={280,.42,.7}; update(); checkPoint(280,.42,.7)
+            w.items[258296]=1; fire("BAG_UPDATE_DELAYED")
+            assert(not p:Waypoint() and p:Hint():find("Sal de Maraudon",1,true))
+            w.instance=nil; w.map=1443; fire("PLAYER_ENTERING_WORLD")
+            checkPoint(2652,.699,.721); assert(not p:Wants("turnin",93404))
+        """)
+        self.login()
+        self.run_lua("""
+            local p=ns.DungeonPlanner; checkPoint(2652,.699,.721)
+            w.instance="Maraudon"; w.map=280; fire("PLAYER_ENTERING_WORLD")
+            assert(p:Hint():find("Sal de Maraudon",1,true) and not p:Waypoint())
+            w.instance=nil; w.map=2652; fire("PLAYER_ENTERING_WORLD")
+            w.items[258296]=nil; w.objectives[93404]={{finished=false},{finished=true}}; update()
+            assert(not p:Waypoint())
+            w.ready[93404]=true; update()
+            assert(p:Wants("turnin",93404)); checkPoint(2652,.699,.721)
+        """)
+
     def test_zulfarrak_does_not_send_a_prepared_player_to_the_three_referrals(self):
         self.run_lua("""
             w.level=44; w.map=1455; w.x=.684; w.y=.459

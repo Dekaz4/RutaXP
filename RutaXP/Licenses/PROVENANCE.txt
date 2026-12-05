@@ -76,6 +76,16 @@ These are walking landmarks. The client detects the zone boundary during the wal
 https://www.forever-xp.com/quests/93188/
 https://worldofwarcraft.blizzard.com/es-es/news/24304071
 
+The optional pylon storyline after Maraudon follows Forever quests 93601,
+93604, 93606 and 93609. The outdoor cauldron is in the Barrens at 49.1,
+93.3; its position overrides older tips pointing at the adjacent dungeon.
+Vibrant Flowers are item 260245, the assembled bouquet 260244, the supplied
+blood 260237 and Quolga's quest-starting necklace 260247.
+https://www.theclick.gg/wow-forever-agamaggans-blood-cauldron-location/
+https://www.wowhead.com/forever/quest=93606/not-on-squealing-terms
+https://zephras.com/forever/enUS/quest/93606/
+https://www.wowhead.com/forever/quest=93609/forlorn-necklace
+
 Later RutaXP releases include the walking router and navigation maps in
 Pathing/, adapted from the pinned Polestar/SendaFH revision. That directory
 retains the Shortest Path Forever and Polestar credits, GPL licence, source

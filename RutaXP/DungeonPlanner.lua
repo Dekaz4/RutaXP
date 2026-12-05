@@ -105,8 +105,79 @@ local function meets(ctx, requirement)
     return status(ctx, requirement) == "done"
 end
 
-local function planDungeon(ctx, dungeon, inside, handinsOnly)
+local function known(value)
+    if not (issecretvalue and issecretvalue(value)) then return value end
+end
+
+local function bagCount(item)
+    local countItems = C_Item and C_Item.GetItemCount or GetItemCount
+    if item and countItems then return known(countItems(item, false)) end
+end
+
+local function objectiveDone(target, objective)
+    local finished = objective and known(objective.finished)
+    if finished == true or finished == 1 then return true end
+    local have = objective and known(objective.numFulfilled)
+    local need = objective and known(objective.numRequired) or target.count
+    if type(have) == "number" and type(need) == "number" and need > 0 and have >= need then return true end
+    local count = bagCount(target.item)
+    return type(count) == "number" and count >= (target.count or 1)
+end
+
+-- A quest-wide client pin can still point at the giver or yesterday's objective.
+-- Trust it for this stage only when it is on a pending objective's marked site.
+local function pendingTarget(id, quest)
+    local targets = quest.workObjectives
+    local journal = C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(id)
+    local pin = ns.WorldQuestFocus.JournalPoint(id)
+    local first, nearest, distance
+    local completed = {}
+    for _, target in ipairs(targets) do
+        completed[target.index] = objectiveDone(target, journal and journal[target.index])
+        if completed[target.index] and target.requiresObjective then completed[target.requiresObjective] = true end
+    end
+    for _, target in ipairs(targets) do
+        if not completed[target.index] and (not target.requiresObjective or completed[target.requiresObjective]) then
+            first = first or target
+            if pin and not target.inside and not target.fixedPin then
+                local p = ns:ResolveWaypointPoint(target)
+                if p and p.mapID == pin.mapID then
+                    local d = (p.x-pin.x)^2 + (p.y-pin.y)^2
+                    if d <= .02^2 and (not distance or d < distance) then nearest,distance = target,d end
+                end
+            end
+        end
+    end
+    local target = nearest or first
+    local reagent = quest.workReagent
+    if reagent and target then
+        local count = bagCount(reagent.item)
+        if type(count) == "number" and count < reagent.countPerObjective then
+            for _,index in ipairs(reagent.indices) do
+                if target.index == index then return reagent end
+            end
+        end
+    end
+    if nearest or (target and target.inside and pin and IsInInstance and IsInInstance()
+        and pin.mapID ~= target.map and C_Map.GetBestMapForUnit("player") == pin.mapID) then return target, pin end
+    return target
+end
+
+local function storyFollowup(ctx, dungeon)
+    if not dungeon.followups then return end
+    for i = #dungeon.followups, 1, -1 do
+        local id = dungeon.followups[i]
+        local state = status(ctx,id)
+        if state == "done" then return dungeon.followups[i+1] end
+        if state == "active" or state == "ready" then return id end
+    end
+    local preparation = dungeon.preparationChain
+    if preparation and status(ctx,preparation[#preparation]) == "done" then return dungeon.followups[1] end
+end
+
+local function planDungeon(ctx, dungeon, inside, handinsOnly, preparing)
     local plan = {tasks={}, seen={}, members={}, held=0, done=0, applicable=0, localCount=0}
+    if preparing then plan.followup = storyFollowup(ctx,dungeon) end
     for _, id in ipairs(dungeon.quests) do plan.members[id] = true end
     local function add(kind, id, point)
         local key = kind .. id
@@ -115,6 +186,7 @@ local function planDungeon(ctx, dungeon, inside, handinsOnly)
         local task = {kind=kind, id=id, point=point}
         plan.tasks[#plan.tasks+1] = task
         if point and (point.map or point.mapID) == ctx.map then plan.localCount = plan.localCount + 1 end
+        return task
     end
     local visiting = {}
     local function visit(id)
@@ -124,7 +196,15 @@ local function planDungeon(ctx, dungeon, inside, handinsOnly)
         if not q or state == "done" then return end
         if state == "ready" then add("turnin", id, q.turnin); return end
         if state == "active" then
-            if q.workInside then add("run", id, q.work)
+            if q.workObjectives then
+                local target, pin = pendingTarget(id, q)
+                local assemble = target and target.assemble
+                if assemble and (bagCount(assemble.item) or 0) >= assemble.count then
+                    target, pin = assemble, nil
+                end
+                local task = add(target and (target.inside and "run" or "work") or "check", id, target)
+                task.authoredObjectives, task.livePoint = true, pin
+            elseif q.workInside then add("run", id, q.work)
             elseif plan.members[id] then add("check", id)
             else add("work", id, q.work) end
             return
@@ -158,7 +238,7 @@ local function planDungeon(ctx, dungeon, inside, handinsOnly)
         if waiting then add("locked",id); return end
         local pick = q.pickup
         if pick and pick.inside then add("inside", id, pick)
-        elseif pick and pick.item and not pick.map and not pick.mapID and
+        elseif pick and pick.item and not pick.rewardQuest and not pick.map and not pick.mapID and
             not ((C_Item and C_Item.GetItemCount and C_Item.GetItemCount(pick.item) or 0) > 0) then
             add("itemDrop", id, pick)
         elseif pick and (pick.map or pick.mapID or pick.npc or pick.item or pick.object) then add("pickup", id, pick)
@@ -166,20 +246,30 @@ local function planDungeon(ctx, dungeon, inside, handinsOnly)
     end
     for _, id in ipairs(dungeon.quests) do
         local s = status(ctx,id)
+        local quest = data.quests[id]
         if s == "done" then plan.done = plan.done + 1
-        elseif data.quests[id] and (s ~= "offered" or eligible(ctx,data.quests[id],id)) then
+        elseif quest and (not plan.followup or s == "ready" and quest.turnin and not quest.turnin.inside)
+            and (s ~= "offered" or eligible(ctx,quest,id)) then
             plan.applicable = plan.applicable + 1
             if s == "active" or s == "ready" then plan.held = plan.held + 1 end
             visit(id)
         end
     end
-    if handinsOnly then
+    if plan.followup then visit(plan.followup) end
+    local chain, started = {}, false
+    for _,id in ipairs(dungeon.preparationChain or {}) do
+        chain[id] = true
+        if handinsOnly and status(ctx,id) ~= "offered" then started = true end
+    end
+    if plan.followup then chain[plan.followup] = true end
+    if handinsOnly and not plan.followup then
         local deliveries = {}
         plan.localCount = 0
         for _,task in ipairs(plan.tasks) do
-            if task.kind == "turnin" and task.point and not task.point.inside then
+            local ongoingStory = chain[task.id] and (status(ctx,task.id) == "active" or preparing and started)
+            if ongoingStory or (task.kind == "turnin" and task.point and not task.point.inside) then
                 deliveries[#deliveries+1] = task
-                if (task.point.map or task.point.mapID) == ctx.map then
+                if task.point and (task.point.map or task.point.mapID) == ctx.map then
                     plan.localCount = plan.localCount + 1
                 end
             end
@@ -188,6 +278,10 @@ local function planDungeon(ctx, dungeon, inside, handinsOnly)
     end
     local function priority(t)
         local interior = t.point and t.point.inside
+        t.inChain = chain[t.id]
+        if preparing and t.inChain and t.kind ~= "locked" and (not inside or t.authoredObjectives and plan.members[t.id]) then
+            return -1
+        end
         if inside then
             if t.kind == "inside" or (t.kind == "turnin" and interior) then return 0 end
             if t.kind == "run" or t.kind == "check" then return 1 end
@@ -261,6 +355,14 @@ local function rebuild(activeGuide)
     local trips = saved()
     if not trips then return {rows={}} end
     local ctx, here = context(), instance()
+    if trips.followingShendralas and status(ctx,93609) == "done" then
+        trips.followingShendralas = nil
+        trips.finished.Maraudon = true
+        if trips.selected == "Maraudon" then
+            trips.selected, trips.directDungeon = nil,nil
+            trips.deferred.Maraudon = true
+        end
+    end
     observeRun(trips, here, ctx, true)
     if lastInstance and lastInstance ~= here then observeRun(trips, lastInstance, ctx, false) end
     if not here then
@@ -290,7 +392,7 @@ local function rebuild(activeGuide)
         local nearby = d.entrance and (d.entrance.map or d.entrance.mapID) == ctx.map
         local requested = key == trips.selected or key == here or key == repeatKey
         if requested or (not trips.deferred[key] and inLevelRange(ctx,d)) then
-            local plan = planDungeon(ctx,d,key == here,trips.finished[key] and key ~= repeatKey)
+            local plan = planDungeon(ctx,d,key == here,trips.finished[key] and key ~= repeatKey,key == trips.selected)
             if actionable(plan) and (requested or nearby or plan.localCount > 0 or plan.held > 0) then
                 local rank = (key == here and 10000 or key == repeatKey and 8000 or key == trips.selected and 5000 or 0)
                     + plan.held*20 + math.min(10,plan.localCount)*2 + (nearby and 8 or 0)
@@ -325,21 +427,36 @@ local function rebuild(activeGuide)
         elseif task and task.kind == "pickup" and task.distance < .0009 and not focusedQuest then
             local traveling = (ns.GetGuideTravel and ns:GetGuideTravel()) or
                 (not ns.navigationActivity and ns.GetDestinationTravelView and ns:GetDestinationTravelView())
-            autoVisit = not traveling
+            -- After a hand-in the Razorfen catalog can recommend the same
+            -- outdoor story. Only an explicit preparation takes over the arrow.
+            local followup = storyFollowup(ctx,data.dungeons.Maraudon or {})
+            autoVisit = not traveling and task.id ~= followup
         end
     end
     out.detour = chosen and not defer and (chosen == trips.selected or chosen == repeatKey or chosen == here or autoVisit)
     if chosen then
         local name = dungeonName(chosen,dungeon)
         if out.detour then
+            if best.followup and chosen == trips.selected then trips.followingShendralas = true end
             local inside = chosen == here
             local enter = not inside and (task.kind == "run" or task.kind == "inside" or
                 (task.kind == "turnin" and task.point and task.point.inside))
-            out.heading = name
+            out.heading = best.followup and "Historia de Shen'dralas" or name
             out.hint = enter and ("Ve a la entrada de " .. name) or line(task)
             out.point = enter and dungeon.entrance or task.point
-            if chosen == "Maraudon" and not enter and not (IsInInstance and IsInInstance())
-                and not trips.finished[chosen] and IsInGroup and IsInGroup() then
+            if task.authoredObjectives then
+                out.authoredWork = true
+                local destination = task.point
+                out.workKey = "work:" .. task.id .. ":" .. (destination and (destination.index or destination.item) or "waiting")
+                    .. (inside and ":in" or ":out")
+                if destination and not enter then
+                    out.hint = destination.name or out.hint
+                    out.point = task.livePoint or destination
+                    if inside and destination.inside then out.point = task.livePoint end
+                end
+            end
+            if chosen == "Maraudon" and not best.followup and not enter and not (IsInInstance and IsInInstance())
+                and (not trips.finished[chosen] or task.inChain) and IsInGroup and IsInGroup() then
                 out.canGoDirect = true
                 row("Ir directo a " .. name, "entrance")
             end
@@ -347,12 +464,18 @@ local function rebuild(activeGuide)
                 out.point = nil
                 if task.point then
                     if task.kind == "turnin" then out.hint = "Sal de la mazmorra para continuar las entregas"
+                    elseif task.authoredObjectives then
+                        out.hint = "Sal de " .. name .. " · " .. out.hint
+                        row(out.hint)
                     elseif task.kind == "work" or task.kind == "pickup" then
                         out.hint = "Fuera de la mazmorra · " .. line(task)
                     end
                 end
             elseif enter then row(out.hint)
-            elseif task.kind == "work" or task.kind == "check" then out.questPoint = task.id end
+            elseif not task.authoredObjectives and (task.kind == "work" or task.kind == "check")
+                and not (task.inChain and task.point) then
+                out.questPoint = task.id
+            end
             for _, t in ipairs(best.tasks) do
                 local p=t.point
                 local entry=row(line(t) .. ((p and p.name) and (" · " .. p.name) or ""))
@@ -367,7 +490,7 @@ local function rebuild(activeGuide)
             end
             row("Seguir con la ruta de mundo abierto", "later")
         else
-            local prefix = trips.finished[chosen] and "Entregas pendientes" or "Preparar mazmorra"
+            local prefix = trips.finished[chosen] and task.kind == "turnin" and "Entregas pendientes" or "Preparar mazmorra"
             row(prefix .. " · " .. name, "prepare")
         end
     end
@@ -409,7 +532,7 @@ function planner:Heading() local m=current(); return m.heading, m.hint end
 function planner:Hint() return current().hint end
 function planner:RouteKey()
     local m = current()
-    if m.detour then return m.world or (tostring(m.key)..":"..tostring(m.questPoint or m.hint)) end
+    if m.detour then return m.world or (tostring(m.key)..":"..tostring(m.workKey or m.questPoint or m.hint)) end
 end
 function planner:RoutePoint()
     local m = current()
@@ -457,6 +580,7 @@ function planner:Click(entry)
     elseif entry.action == "resumePrep" and trips.directDungeon == entry.dungeon and m.key == entry.dungeon then
         trips.directDungeon = nil
     elseif entry.action == "later" and m.key == entry.dungeon then
+        trips.followingShendralas = nil
         trips.deferred[m.key] = true
         trips.lastDeferred = m.key
         trips.selected = nil
@@ -485,7 +609,8 @@ local function preparationPlan(key, dungeon, ctx, here, trips, manual)
     local inside = here == key
     local finished = trips.finished[key] or (not inside and runComplete(ctx,trips.runs[key]))
     if not (manual or inside or finished or trips.selected == key or trips.deferred[key] or inLevelRange(ctx,dungeon)) then return end
-    return planDungeon(ctx,dungeon,inside,finished), not not finished
+    local resumeStory = trips.deferred[key] and storyFollowup(ctx,dungeon)
+    return planDungeon(ctx,dungeon,inside,finished,manual or trips.selected == key or resumeStory), not not finished
 end
 
 local function unavailableReason(ctx, dungeon, plan, finished)
@@ -560,6 +685,7 @@ function planner:StartPreparation(key)
     if not actionable(plan) then return false end
     local trips = saved()
     trips.selected, trips.repeatDungeon, trips.directDungeon = key,nil,nil
+    trips.followingShendralas = plan.followup and true or nil
     trips.deferred[key] = nil
     if trips.lastDeferred == key then trips.lastDeferred = nil end
     self:Changed()
@@ -580,6 +706,7 @@ function planner:Repeat(name)
         if key:lower() == name:lower() or (d.name and d.name:lower() == name:lower()) or dungeonName(key,d):lower() == name:lower() then
             trips.repeatDungeon = key
             trips.directDungeon = nil
+            trips.followingShendralas = nil
             trips.deferred[key] = nil
             self:Changed()
             return true
@@ -590,11 +717,12 @@ function planner:Repeat(name)
 end
 
 local driver = CreateFrame("Frame")
-for _, e in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","ZONE_CHANGED_NEW_AREA","QUEST_LOG_UPDATE",
+for _, e in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","ZONE_CHANGED_NEW_AREA","QUEST_LOG_UPDATE","BAG_UPDATE_DELAYED",
     "QUEST_ACCEPTED","QUEST_TURNED_IN","QUEST_REMOVED","QUEST_WATCH_UPDATE","PLAYER_LEVEL_UP",
     "GROUP_ROSTER_UPDATE","SUPER_TRACKING_CHANGED","GOSSIP_SHOW","QUEST_GREETING","QUEST_DETAIL",
     "GOSSIP_CLOSED","QUEST_FINISHED","SKILL_LINES_CHANGED"}) do pcall(driver.RegisterEvent,driver,e) end
 driver:SetScript("OnEvent",function(_,event)
+    if event == "BAG_UPDATE_DELAYED" and not (model and model.authoredWork) then return end
     if ns.char and (event == "QUEST_LOG_UPDATE" or event == "QUEST_WATCH_UPDATE") then ns.WorldQuestFocus.Observe() end
     if ns.char and event == "SUPER_TRACKING_CHANGED" then ns.WorldQuestFocus.TrackingChanged() end
     planner:Changed()

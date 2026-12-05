@@ -339,9 +339,111 @@ def quest_places(
     return result
 
 
+# Game objective order (Forever quest IDs); the Journal supplies the map frames,
+# coordinates and item counts. Its repair locations are keyed by English name.
+SHENDRALAS_OBJECTIVES = {
+    92914: (
+        ("spot", 1, "Pilón occidental"),
+        ("spot", 2, "Pilón oriental"),
+        ("spot", 3, "Pilón del templo · sube por la escalera norte y entra por la puerta de la planta alta"),
+    ),
+    96010: (
+        ("item", 255656, "Cristal del poblado Magram"),
+        ("item", 255657, "Cristal del poblado Gelkis"),
+    ),
+    96018: (
+        ("item", 255662, "Tamiz de maná · entra por la puerta norte de la planta alta del templo"),
+        ("spot", "Western pylon", "Pilón occidental · usa las piezas con 4 cristales de maná"),
+        ("spot", "Eastern pylon", "Pilón oriental · usa las piezas con 4 cristales de maná"),
+    ),
+    93341: (("spot", 1, "Examina el pedestal de los jardines"),),
+    93404: (
+        ("item", 258296, "Recoge el vial del géiser en el estanque de Rotgrip"),
+        ("turnin", None, "Usa el vial en el árbol en llamas junto a Woodwyrd"),
+    ),
+}
+
+
+def shendralas_work(quest_id, journal_details, turnin):
+    if quest_id in (93016, 93394, 93594):
+        # Talking to Mordent, finding Kirandis and finding Woodwyrd all happen
+        # at the hand-in NPC, including clients that give no exploration point.
+        return {"work": turnin}
+    definitions = SHENDRALAS_OBJECTIVES.get(quest_id)
+    if not definitions:
+        return {}
+    items = {item[1]: item for item in ARRAY(journal_details.requiredItems)}
+    points = []
+    for index, (kind, key, name) in enumerate(definitions, start=1):
+        if kind == "item":
+            item = items[key]
+            location = map_point(item.map)
+            extra = {"item": key, "count": item[3]}
+        elif kind == "spot":
+            location = map_point(journal_details.objectiveSpots[key])
+            extra = {}
+        else:
+            # The burning tree is next to the giver. The point is for using the
+            # vial on the tree, not for targeting or speaking to the NPC.
+            location = map_point(journal_details.turninMap)
+            extra = {}
+        if not location:
+            raise ValueError(f"Falta la ubicación del objetivo {index} de la misión {quest_id}")
+        if quest_id == 93404:
+            # The Journal marks the approach to the instance for the vial.
+            extra["inside"] = kind == "item"
+        if quest_id in (96018, 93404) and index > 1:
+            extra["requiresObjective"] = 1  # Obtain the sieve or vial before use.
+        points.append({**location, **extra, "index": index, "name": name})
+    result = {"workObjectives": points}
+    if quest_id == 96018:
+        # A recorded Unstable Mana Rift spawn (264149). The rifts move or
+        # despawn, and walking into their orbs while carrying the sieve gives
+        # the reagent. Four are consumed each time the pylon parts are used.
+        result["workReagent"] = {
+            "map": 2652, "f": "l", "x": 46.0, "y": 37.4,
+            "item": 255667, "countPerObjective": 4, "indices": [2, 3],
+            "name": "Busca una falla de maná y atraviesa los orbes azules con el tamiz · 4 cristales por pilón, 8 en total",
+        }
+    return result
+
+
 # Classic zone/city UiMapIDs in the SendaFH coordinate database. Other map
 # IDs require journal evidence before being called an exterior or interior.
 OUTDOOR = set(range(1411, 1459))
+
+# The 17 November Forever hotfix put the cauldron outside Razorfen Downs.
+# Client quest records 93606/93609 and item 260247 continue the story past
+# the last step indexed by the dungeon journal; see Licenses/PROVENANCE.txt.
+MARAUDON_FOLLOWUPS = [93601, 93604, 93606, 93609]
+
+
+def finish_shendralas_records(quests):
+    kogthug = quests[93604]["turnin"]
+    mithera = quests[93341]["turnin"]
+    quolga = {"npc": 255678, "map": 2652, "f": "l", "x": 58.1, "y": 14.8, "name": "Quolga la Sabia"}
+    quests[93601]["work"] = kogthug
+    blood = quests[93604]
+    blood.pop("workInside", None)
+    blood["workObjectives"] = [{
+        "index": 1, "map": 1413, "f": "l", "x": 49.1, "y": 93.3, "item": 260237, "fixedPin": True,
+        "name": "Activa la caldera fuera de la Zahúrda y recoge la sangre del élite",
+    }]
+    quests[93606] = {
+        "title": "Not on Squealing Terms", "level": 45, "minLevel": 35, "preAll": [93604],
+        "pickup": kogthug, "turnin": quolga,
+        "workObjectives": [
+            {**kogthug, "index": 1, "item": 260237, "name": "Recupera la sangre que Kog'thug te dio con la misión"},
+            {"index": 2, "map": 2652, "f": "l", "x": 67.2, "y": 60.8, "item": 260244,
+             "name": "Recoge cinco flores en los jardines para formar el ramo",
+             "assemble": {"item": 260245, "count": 5, "name": "Usa las cinco flores de tus bolsas para formar el ramo"}},
+        ],
+    }
+    quests[93609] = {
+        "title": "Forlorn Necklace", "level": 45, "minLevel": 35, "preAll": [93606],
+        "pickup": {"item": 260247, "rewardQuest": 93606, "name": "Abre en tus bolsas el collar que te dio Quolga"},
+        "work": mithera, "turnin": mithera,
+    }
 
 
 def catalog(journal, senda, archive, snapshot):
@@ -445,6 +547,12 @@ def catalog(journal, senda, archive, snapshot):
             }.items()
             if v is not None
         }
+        if key == "Maraudon":
+            dungeons[key]["followups"] = MARAUDON_FOLLOWUPS
+            previous = ARRAY(fdj.QUEST_PREREQ_CHAINS[93404])
+            dungeons[key]["preparationChain"] = [
+                link.id for link in previous if link.id and link.id != 93404 and not link.itemStep
+            ] + [93404]
         required.update(quests)
 
     result = {}
@@ -503,6 +611,7 @@ def catalog(journal, senda, archive, snapshot):
                 rested_places,
             )
         )
+        record.update(shendralas_work(id, fdj.QUEST_PREREQ_DETAILS[id], record["turnin"]))
         prereqs = refs(quest[10])
         all_parents = refs(quest[17])
         if not prereqs and not all_parents:
@@ -527,6 +636,7 @@ def catalog(journal, senda, archive, snapshot):
             record["workInside"] = True
         result[id] = record
 
+    finish_shendralas_records(result)
     # A note can point to an optional referral or to a required chain. Only
     # skip pickups that the journal explicitly marks optional and that no
     # quest in the catalog lists as a prerequisite.

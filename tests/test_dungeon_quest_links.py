@@ -61,7 +61,42 @@ class DungeonQuestLinksTests(unittest.TestCase):
         self.assertIsNone(pylon.preAll)
         for previous, following in zip(chain, chain[1:]):
             self.assertEqual(generator.ARRAY(quests[following].preAll), [previous], following)
+        self.assertEqual(generator.ARRAY(self.data.dungeons["Maraudon"].preparationChain), list(chain[:8]))
         self.assertTrue(quests[93404].workInside)
+
+    def test_maraudon_prerequisite_objectives_match_game_order_and_map(self):
+        quests = self.data.quests
+        expected = {
+            # Inspect the three pylons in Shen'dralas.
+            92914: [(2652, 43.5, 34.2, None), (2652, 73.0, 23.3, None), (2652, 47.0, 78.0, None)],
+            # Two separate quest items in Desolace, first Magram then Gelkis.
+            96010: [(1443, 68.1, 79.1, 255656), (1443, 36.1, 85.6, 255657)],
+            # Take the sieve, then repair the western and eastern pylons.
+            96018: [(2652, 46.0, 78.1, 255662), (2652, 43.5, 34.2, None), (2652, 73.0, 23.3, None)],
+            93341: [(2652, 71.6, 79.6, None)],
+            93404: [(1443, 29.1, 62.5, 258296), (2652, 69.9, 72.1, None)],
+        }
+        for quest_id, locations in expected.items():
+            points = generator.ARRAY(quests[quest_id].workObjectives)
+            self.assertEqual([(p.map, p.x, p.y, p.item) for p in points], locations)
+            for index, point in enumerate(points, start=1):
+                self.assertEqual(point["index"], index)
+                self.assertEqual(point.f, "l")
+                self.assertTrue(point.name)
+                expected_gate = 1 if quest_id in (96018, 93404) and index > 1 else None
+                self.assertEqual(point.requiresObjective, expected_gate)
+                if point.item:
+                    self.assertEqual(point["count"], 1)
+        vial, tree = generator.ARRAY(quests[93404].workObjectives)
+        self.assertTrue(vial.inside)
+        self.assertIs(tree.inside, False)
+        self.assertIsNone(tree.npc)
+        orbs = quests[96018].workReagent
+        self.assertEqual((orbs.map, orbs.x, orbs.y, orbs.item), (2652, 46.0, 37.4, 255667))
+        self.assertEqual((orbs.countPerObjective, generator.ARRAY(orbs.indices)), (4, [2, 3]))
+        self.assertEqual((quests[96010].turnin.map, quests[96010].turnin.npc), (2652, 253471))
+        for quest_id in (93016, 93394, 93594):
+            self.assertEqual(dict(quests[quest_id].work), dict(quests[quest_id].turnin))
 
     def test_optional_referrals_never_hide_a_declared_prerequisite(self):
         quests = self.data.quests
@@ -91,6 +126,8 @@ class DungeonQuestLinksTests(unittest.TestCase):
         for dungeon in self.data.dungeons.values():
             self.assertLessEqual(dungeon.minLevel, dungeon.maxLevel)
             for q in dungeon.quests.values():
+                visit(q)
+            for q in generator.ARRAY(dungeon.followups):
                 visit(q)
         self.assertEqual(finished, set(self.data.quests.keys()))
         for q in self.data.quests.values():

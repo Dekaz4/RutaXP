@@ -131,11 +131,19 @@ function focus.TrackingChanged()
     lastTracked = id
 end
 
-function focus.Point(id, match)
+function focus.JournalPoint(id)
     local map, x, y
     if C_QuestLog.GetNextWaypoint then map, x, y = C_QuestLog.GetNextWaypoint(id) end
-    if map and x and y and not (issecretvalue and (issecretvalue(map) or issecretvalue(x) or issecretvalue(y)))
-        and map > 0 and x >= 0 and x <= 1 and y >= 0 and y <= 1 then return {mapID=map,x=x,y=y} end
+    if issecretvalue and (issecretvalue(map) or issecretvalue(x) or issecretvalue(y)) then return end
+    if type(map) == "number" and type(x) == "number" and type(y) == "number"
+        and map > 0 and x >= 0 and x <= 1 and y >= 0 and y <= 1 and (x ~= 0 or y ~= 0) then
+        return {mapID=map,x=x,y=y}
+    end
+end
+
+function focus.Point(id, match)
+    local journal = focus.JournalPoint(id)
+    if journal then return journal end
     if match then
         local point = ns:GetGoalWaypoint(match.goal)
         if point then return point end
