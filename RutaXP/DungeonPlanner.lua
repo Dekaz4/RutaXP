@@ -269,6 +269,20 @@ local function rebuild(activeGuide)
         end
     end
     lastInstance = here
+    local directKey = trips.directDungeon
+    if directKey then
+        local destination = data.dungeons[directKey]
+        if here == directKey or not destination or not destination.entrance then
+            trips.directDungeon = nil
+        elseif not here then
+            local name = dungeonName(directKey,destination)
+            local outside = not (IsInInstance and IsInInstance())
+            local hint = (outside and "Ve a la entrada de " or "Sal de la instancia para continuar hacia ") .. name
+            return {detour=true, key=directKey, heading=name, hint=hint, point=outside and destination.entrance or nil,
+                rows={{text=hint},{text="Retomar las previas",action="resumePrep",dungeon=directKey},
+                    {text="Seguir con la ruta de mundo abierto",action="later",dungeon=directKey}}}
+        end
+    end
     local repeatKey = trips.repeatDungeon
     local repeatData = repeatKey and data.dungeons[repeatKey]
     local chosen, best, score
@@ -324,6 +338,11 @@ local function rebuild(activeGuide)
             out.heading = name
             out.hint = enter and ("Ve a la entrada de " .. name) or line(task)
             out.point = enter and dungeon.entrance or task.point
+            if chosen == "Maraudon" and not enter and not (IsInInstance and IsInInstance())
+                and not trips.finished[chosen] and IsInGroup and IsInGroup() then
+                out.canGoDirect = true
+                row("Ir directo a " .. name, "entrance")
+            end
             if inside and task.kind ~= "inside" and task.kind ~= "run" and not (task.point and task.point.inside) then
                 out.point = nil
                 if task.point then
@@ -433,10 +452,15 @@ function planner:Click(entry)
     if not trips then return end
     if entry.action == "prepare" and m.key == entry.dungeon then
         return self:StartPreparation(m.key)
+    elseif entry.action == "entrance" and m.canGoDirect and m.key == entry.dungeon and IsInGroup() then
+        trips.selected, trips.directDungeon = m.key, m.key
+    elseif entry.action == "resumePrep" and trips.directDungeon == entry.dungeon and m.key == entry.dungeon then
+        trips.directDungeon = nil
     elseif entry.action == "later" and m.key == entry.dungeon then
         trips.deferred[m.key] = true
         trips.lastDeferred = m.key
         trips.selected = nil
+        trips.directDungeon = nil
         trips.repeatDungeon = nil
     elseif entry.action == "world" and m.world then ns.WorldQuestFocus.Clear(m.world)
     else return end
@@ -535,7 +559,7 @@ function planner:StartPreparation(key)
     local plan = preparationPlan(key,dungeon,context(),instance(),ns.char.dungeonTrips or emptyTrips,true)
     if not actionable(plan) then return false end
     local trips = saved()
-    trips.selected, trips.repeatDungeon = key,nil
+    trips.selected, trips.repeatDungeon, trips.directDungeon = key,nil,nil
     trips.deferred[key] = nil
     if trips.lastDeferred == key then trips.lastDeferred = nil end
     self:Changed()
@@ -555,6 +579,7 @@ function planner:Repeat(name)
     for key, d in pairs(data.dungeons) do
         if key:lower() == name:lower() or (d.name and d.name:lower() == name:lower()) or dungeonName(key,d):lower() == name:lower() then
             trips.repeatDungeon = key
+            trips.directDungeon = nil
             trips.deferred[key] = nil
             self:Changed()
             return true

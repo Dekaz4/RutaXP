@@ -116,6 +116,14 @@ def render():
     for road in roads["crossings"]:
         a, b = ([road[key][field] for field in ("map", "x", "y")] + ["e"] for key in ("a", "b"))
         add("road", cities.get(a[0], cities.get(b[0], 3)), a, b)
+    # Orgrul at the northern entrance is present on both live map extents.
+    # Going out, aim beyond him at the Magram foothills, or the arrow can
+    # stop inside Shen'dralas while waiting for the zone change.
+    valley = ', via="Valle de los Huesos"'
+    add("road", 3, [1443, 65.4, 84.2, "l", "Desolace"],
+        [2652, 39, 25.7, "l", "Shen'dralas"], one_way=True, extra=valley)
+    add("road", 3, [2652, 35.7, 12.5, "l", "Shen'dralas"],
+        [1443, 65.4, 77.3, "e", "Desolace"], one_way=True, extra=valley)
     via = stopovers(timetable, data.transports)
     for category in ("transports", "portals"):
         entries = data[category]

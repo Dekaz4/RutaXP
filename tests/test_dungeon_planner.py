@@ -462,6 +462,51 @@ class DungeonPlannerTests(unittest.TestCase):
             assert(ns.char.activeGuide=="outdoor" and ns.char.progress.outdoor==nil)
         """)
 
+    def test_maraudon_group_can_choose_entrance_and_resume_preparation(self):
+        self.run_lua("""
+            w.level=48; w.map=2652; w.x=.435; w.y=.34; w.active[7028]=true
+            assert(ns:RegisterGuide({id="outdoor",title="Ruta",steps={{title="Pausa",goals={{t="note"}}}}}))
+            ns.char.activeGuide="outdoor"; ns.char.dungeonTrips={selected="Maraudon",deferred={},runs={},finished={}}
+        """)
+        self.login()
+        self.load("GuideOriginal")
+        self.run_lua("""
+            local p=ns.DungeonPlanner
+            checkPoint(2652,.436,.342)
+            assert(not contains("Ir directo") and p:Wants("accept",92914))
+            w.group=true; w.size=2; fire("GROUP_ROSTER_UPDATE")
+            local rows={}; ns.OriginalGuidePresentation.AddActivities(rows)
+            local button=rows[1]
+            assert(button.activity.action=="entrance" and button.text=="Ir directo a Maraudon")
+            checkPoint(2652,.436,.342)
+            w.group=false; fire("GROUP_ROSTER_UPDATE"); ns.OriginalGuidePresentation.ClickTask(button,"LeftButton")
+            checkPoint(2652,.436,.342)
+            w.group=true; fire("GROUP_ROSTER_UPDATE"); ns.OriginalGuidePresentation.ClickTask(button,"LeftButton")
+            checkPoint(1443,.291,.625)
+            assert(not p:Wants("accept",92914) and contains("Retomar las previas"))
+            click("resumePrep"); checkPoint(2652,.436,.342)
+            click("entrance"); click("later")
+            assert(not p:IsDetouring() and ns.char.activeGuide=="outdoor")
+            assert(p:StartPreparation("Maraudon")); checkPoint(2652,.436,.342)
+            click("entrance")
+            w.group=false; w.map=1443; w.x=.291; w.y=.625; fire("ZONE_CHANGED_NEW_AREA")
+            checkPoint(1443,.291,.625)
+            assert(not ns.char.dungeonTrips.finished.Maraudon)
+        """)
+        self.login()
+        self.run_lua("""
+            local p=ns.DungeonPlanner
+            update(); checkPoint(1443,.291,.625)
+            w.instanceID=349; w.instance="Mazmorra localizada"; w.map=280; fire("PLAYER_ENTERING_WORLD")
+            assert(p:Heading()=="Maraudon" and not contains("Retomar las previas"))
+            assert(p:Wants("accept",7066) and ns.char.dungeonTrips.runs.Maraudon[7028])
+            assert(not ns.char.dungeonTrips.directDungeon and w.active[7028])
+            w.ready[7028]=true; update()
+            w.instance=nil; w.instanceID=nil; w.map=1443; fire("PLAYER_ENTERING_WORLD")
+            assert(p:Wants("turnin",7028) and ns.char.dungeonTrips.finished.Maraudon)
+            assert(not contains("Ir directo") and ns.char.activeGuide=="outdoor")
+        """)
+
     def test_zulfarrak_does_not_send_a_prepared_player_to_the_three_referrals(self):
         self.run_lua("""
             w.level=44; w.map=1455; w.x=.684; w.y=.459

@@ -27,6 +27,45 @@ class Destinations(TravelHost):
 
 
 class DestinationTravelTests(unittest.TestCase):
+    def test_valley_of_bones_routes_to_the_pylon_then_releases_the_target(self):
+        pylon = (2652, .436, .342)
+        desolace_entrance = (1443, .654, .842)
+        for faction in ("Alliance", "Horde"):
+            with self.subTest(faction=faction):
+                h = Destinations((1443, .48, .74), faction)
+                # The test client's map API uses fixtures. Give its Forever-only
+                # map a world rectangle with Orgrul in both coordinate systems.
+                h.h.lua.execute("""
+                    local b = ACCESS_NS.mapFrames.era[1443]
+                    local height, width = (b.bottom-b.top)/2, (b.right-b.left)/2
+                    local top = b.top+(b.bottom-b.top)*.842-height*.125
+                    local left = b.left+(b.right-b.left)*.654-width*.357
+                    ACCESS_NS.mapFrames.era[2652] = {c=b.c,top=top,bottom=top+height,left=left,right=left+width}
+                """)
+                for channel in ("chapter", "activity"):
+                    pin, v = h.route(pylon, channel)
+                    self.assertEqual((v.kind, v.state), ("road", "approach"))
+                    self.assertIn("Valle de los Huesos", v.title)
+                    self.assertEqual((pin.mapID, round(pin.x, 3), round(pin.y, 3)), desolace_entrance)
+                h.locate(desolace_entrance)
+                forward, v = h.route(pylon)
+                self.assertEqual((v.state, forward.mapID), ("crossing", 1443))
+                self.assertGreater(forward.y, desolace_entrance[2])
+                h.locate((2652, .39, .257))
+                pin, _ = h.route(pylon)
+                self.assertEqual((pin.mapID, pin.x, pin.y), pylon)
+                h.locate(pylon)
+                pin, v = h.route((1443, .293, .624))
+                self.assertEqual((pin.mapID, round(pin.x, 3), round(pin.y, 3)), (2652, .357, .125))
+                self.assertIn("Desolace", v.title)
+                h.locate((2652, .357, .125))
+                forward, v = h.route((1443, .293, .624))
+                self.assertEqual(v.state, "crossing")
+                self.assertIsNotNone(forward)
+                h.locate((1443, .654, .773))
+                pin, _ = h.route((1443, .293, .624))
+                self.assertEqual((pin.mapID, pin.x, pin.y), (1443, .293, .624))
+
     def test_long_adjacent_chapter_uses_a_known_shortcut_but_keeps_small_savings_local(self):
         for goal, expected in (((1440,.343,.48), "flight"), ((1440,.87,.57), None)):
             h = Destinations((1439,.364,.4562))

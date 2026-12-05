@@ -52,6 +52,17 @@ class DungeonQuestLinksTests(unittest.TestCase):
         self.assertIsNone(quests[79963].breadcrumbFor)
         self.assertIsNone(quests[79970].breadcrumbFor)
 
+    def test_maraudon_pylon_chain_unlocks_one_pickup_at_a_time(self):
+        quests = self.data.quests
+        chain = (92914, 96010, 96018, 93016, 93394, 93341, 93594, 93404, 93601, 93604)
+        pylon = quests[chain[0]]
+        self.assertEqual((pylon.pickup.map, pylon.pickup.x, pylon.pickup.y), (2652, 43.6, 34.2))
+        self.assertIsNone(pylon.pre)
+        self.assertIsNone(pylon.preAll)
+        for previous, following in zip(chain, chain[1:]):
+            self.assertEqual(generator.ARRAY(quests[following].preAll), [previous], following)
+        self.assertTrue(quests[93404].workInside)
+
     def test_optional_referrals_never_hide_a_declared_prerequisite(self):
         quests = self.data.quests
         for quest in quests.values():

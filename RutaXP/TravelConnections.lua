@@ -57,6 +57,8 @@ ns.GuideTravelConnections = {
     {kind="road", mask=2, a={map=1412, x=34.59, y=27.91, f="e"}, b={map=1456, x=35.69, y=63.08, f="e"}},
     {kind="road", mask=2, a={map=1412, x=38.97, y=19.09, f="e"}, b={map=1456, x=51.17, y=31.54, f="e"}},
     {kind="road", mask=2, a={map=1412, x=42.13, y=20.2, f="e"}, b={map=1456, x=51.17, y=31.54, f="e"}},
+    {kind="road", mask=3, a={map=1443, x=65.4, y=84.2, f="l", name="Desolace"}, b={map=2652, x=39, y=25.7, f="l", name="Shen'dralas"}, oneWay=true, via="Valle de los Huesos"},
+    {kind="road", mask=3, a={map=2652, x=35.7, y=12.5, f="l", name="Shen'dralas"}, b={map=1443, x=65.4, y=77.3, f="e", name="Desolace"}, oneWay=true, via="Valle de los Huesos"},
     {kind="boat", mask=3, a={map=1434, x=26.35, y=73.56, f="e", name="Bahía del Botín"}, b={map=1413, x=63.35, y=38.45, f="e", name="Trinquete"}, id="boat-bootybay-ratchet", ab=124, ba=107, waitA=185, waitB=185},
     {kind="boat", mask=1, a={map=1437, x=4.74, y=63.76, f="e", name="Puerto de Menethil"}, b={map=1445, x=71.73, y=56.66, f="e", name="Theramore"}, id="boat-menethil-theramore", ab=104, ba=106, waitA=175, waitB=175},
     {kind="boat", mask=1, a={map=1437, x=4.49, y=56.66, f="e", name="Puerto de Menethil"}, b={map=1424, x=50.67, y=70.44, f="e", name="Costasur"}, id="boat-menethil-southshore", ab=142, ba=224, waitA=253, waitB=253, stopBA={map=1439, x=32.34, y=44.13, f="e", name="Auberdine"}},

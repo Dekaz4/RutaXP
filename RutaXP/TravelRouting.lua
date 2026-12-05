@@ -36,7 +36,7 @@ local function edge(network, connection, a, b, reverse)
     local node = nodeFor(a, kind)
     local exits = network[node] or {}
     network[node] = exits
-    exits[#exits + 1] = {kind=kind, from=a, to=b, target=nodeFor(b, kind), id=connection.id,
+    exits[#exits + 1] = {kind=kind, from=a, to=b, target=nodeFor(b, kind), id=connection.id, via=connection.via,
         duration=reverse and connection.ba or connection.ab, wait=reverse and connection.waitB or connection.waitA,
         stop=reverse and connection.stopBA or (not reverse and connection.stopAB or nil)}
 end
@@ -259,7 +259,7 @@ function routing.Rejoin(legs, zone, sample, reached)
             elseif e.target == TREETOP then name = "la copa de Teldrassil" end
             return { map = zone, x = e.from.x, y = e.from.y, f = e.from.f, radius = 32, boundary = true,
                 id = "rejoin-" .. zone .. "-" .. e.to.map, title = "Hacia " .. name,
-                text = directions[e.kind] .. name .. "." }
+                text = e.via and ("Cruza el "..e.via.." hacia "..name..".") or (directions[e.kind] .. name .. ".") }
         end
         for _, e in ipairs(network[entry.node] or {}) do
             if not seen[e.target] then

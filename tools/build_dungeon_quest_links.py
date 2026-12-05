@@ -376,6 +376,14 @@ def catalog(journal, senda, archive, snapshot):
     inside = {}
     work = set()
     chain_names = {}
+    # These are two views of the same sequential pylon storyline. Other
+    # Journal checklists can mix independent or alternative quests.
+    shendralas_parents = {}
+    for destination in (93404, 93604):
+        steps = [link.id for link in ARRAY(fdj.QUEST_PREREQ_CHAINS[destination])
+                 if link.id and link.id != destination and not link.itemStep]
+        steps.append(destination)
+        shendralas_parents.update(zip(steps[1:], steps))
     for _, chain in sorted(fdj.QUEST_PREREQ_CHAINS.items()):
         for link in ARRAY(chain):
             if link.id and not link.itemStep:
@@ -498,11 +506,14 @@ def catalog(journal, senda, archive, snapshot):
         prereqs = refs(quest[10])
         all_parents = refs(quest[17])
         if not prereqs and not all_parents:
-            all_parents = [
-                link.id
-                for link in ARRAY(fdj.QUEST_PREREQ_CHAINS[id])
-                if link.id and link.id != id and not link.itemStep
-            ]
+            if id in shendralas_parents:
+                all_parents = [shendralas_parents[id]]
+            else:
+                all_parents = [
+                    link.id
+                    for link in ARRAY(fdj.QUEST_PREREQ_CHAINS[id])
+                    if link.id and link.id != id and not link.itemStep
+                ]
         for field, ids in (
             ("pre", prereqs),
             ("preAll", all_parents),

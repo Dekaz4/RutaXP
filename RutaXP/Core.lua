@@ -285,6 +285,8 @@ function ns:Command(message)
     elseif command == "diagnostico" or command == "diagnóstico" then
         local guide, step, state = self:GetCurrent()
         self:Print("Diagnóstico RutaXP · " .. tostring(select(4, GetBuildInfo())) .. " · proyecto " .. tostring(WOW_PROJECT_ID))
+        local block = self.lastUIBlock or (self.char and self.char.lastUIBlock)
+        if type(block) == "string" then self:Print("Último bloqueo de interfaz · " .. block) end
         if not guide then self:Print("No hay guía seleccionada."); return end
         self:Print("Guía " .. guide.id .. " · paso " .. state.cursor .. "/" .. #guide.steps .. (state.review and " · revisión" or ""))
         local goal, index, status, reason
@@ -322,6 +324,7 @@ function ns:Initialize()
     RutaXPDB = type(RutaXPDB) == "table" and RutaXPDB or {}
     RutaXPCharDB = type(RutaXPCharDB) == "table" and RutaXPCharDB or {}
     self.db, self.char = RutaXPDB, RutaXPCharDB
+    if self.lastUIBlock then self.char.lastUIBlock = self.lastUIBlock end
     -- Saved routes belong to the player. Keep even malformed legacy values
     -- for recovery instead of deleting them when installing a newer version.
     if type(self.db.customGuides) == "table" then
@@ -381,8 +384,22 @@ ns.events:RegisterEvent("QUEST_WATCH_UPDATE")
 ns.events:RegisterEvent("QUEST_REMOVED")
 ns.events:RegisterEvent("QUEST_DATA_LOAD_RESULT")
 ns.events:RegisterEvent("PLAYER_LEVEL_UP")
+ns.events:RegisterEvent("ADDON_ACTION_BLOCKED")
+ns.events:RegisterEvent("ADDON_ACTION_FORBIDDEN")
+ns.events:RegisterEvent("MACRO_ACTION_BLOCKED")
+ns.events:RegisterEvent("MACRO_ACTION_FORBIDDEN")
 ns.events:SetScript("OnEvent", function(_, event, first, second)
-    if event == "ADDON_LOADED" then
+    local macroBlock = event == "MACRO_ACTION_BLOCKED" or event == "MACRO_ACTION_FORBIDDEN"
+    if macroBlock or event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
+        local function reported(value, fallback)
+            if (issecretvalue and issecretvalue(value)) or type(value) ~= "string" or value == "" then return fallback end
+            return value
+        end
+        if macroBlock then first, second = "Macro", first end
+        ns.lastUIBlock = date("%d/%m %H:%M") .. " · " .. reported(first, "addon desconocido")
+            .. " · " .. reported(second, "acción desconocida")
+        if ns.char then ns.char.lastUIBlock = ns.lastUIBlock end
+    elseif event == "ADDON_LOADED" then
         if first == addonName then ns.loaded = true end
     elseif event == "PLAYER_LOGIN" and ns.loaded and not ns.initialized then
         ns.initialized = true

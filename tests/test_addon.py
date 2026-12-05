@@ -241,6 +241,22 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(host.lua.eval("function(a,b) return a == b end")(first_char, host.ns.char))
         self.assertTrue(host.ns.window.shown)
 
+    def test_interface_block_can_be_identified_after_reload_without_advancing_the_guide(self):
+        h = self.host
+        refreshes = h.state.refreshes
+        for event in ("ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN"):
+            self.assertTrue(h.ns.events.events[event])
+            h.fire(event, "OtroAddon", "FuncionRestringida()")
+        self.assertEqual(h.state.refreshes, refreshes)
+        h.new_namespace()
+        h.initialize()
+        h.call("Command", "diagnostico")
+        self.assertTrue(any("OtroAddon · FuncionRestringida()" in line for line in h.state.messages.values()))
+        for event in ("MACRO_ACTION_BLOCKED", "MACRO_ACTION_FORBIDDEN"):
+            self.assertTrue(h.ns.events.events[event])
+            h.fire(event, "AccionMacro()")
+            self.assertIn("Macro · AccionMacro()", h.ns.char.lastUIBlock)
+
     def test_manual_progress_is_independent_for_each_guide(self):
         h = self.host
         h.guide("other")

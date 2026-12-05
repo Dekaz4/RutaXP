@@ -66,6 +66,16 @@ tools/lib/travel/crossings.json and addon/SendaFH/Nav/TravelData.lua by
 tools/build_travel_connections.py. Flight masters are faction-specific;
 each stop retains the coordinate frame of its source.
 
+The Forever-only Desolace–Shen'dralas connection uses the northern entrance
+landmark from quest 93188 (Orgrul, Desolace 65.4, 84.2) and the Valley of
+Bones exploration point from the pinned SendaFH_Guides/Guides.lua
+(Shen'dralas 39.0, 25.7). For the outward walk the same NPC is at live
+35.7, 12.5 on map 2652, and the landmark beyond him is the Magram foothills
+(Era 65.4, 77.3), from SendaFH_QuestDB/Npcs.lua IDs 253136 and 4662.
+These are walking landmarks. The client detects the zone boundary during the walk.
+https://www.forever-xp.com/quests/93188/
+https://worldofwarcraft.blizzard.com/es-es/news/24304071
+
 Later RutaXP releases include the walking router and navigation maps in
 Pathing/, adapted from the pinned Polestar/SendaFH revision. That directory
 retains the Shortest Path Forever and Polestar credits, GPL licence, source

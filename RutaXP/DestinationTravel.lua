@@ -138,14 +138,14 @@ end
 
 local function localChapterTrip(fixed,start,finish,here,destination)
     if not fixed or not fixed[start] or not fixed[finish] then return true end
+    -- Adjacent zones can keep an authored walk. A named pass must still
+    -- lead to its entrance even if the quest waypoint looks close.
+    for _, e in ipairs(fixed[start]) do
+        if e.kind == "road" and e.target == finish then return not e.via end
+    end
     if destination.source=="itinerary" then
         local distance = yards(here,destination)
-        if not distance or distance <= localWalkingRange then return true end
-    end
-    -- Adjacent zones can use their authored walk. Even a short trip across
-    -- multiple zones needs each road entrance as a local destination.
-    for _, e in ipairs(fixed[start]) do
-        if e.kind == "road" and e.target == finish then return true end
+        return not distance or distance <= localWalkingRange
     end
     return false
 end
@@ -227,6 +227,11 @@ local function view(kind,state,short,text,point)
     return {kind=kind,state=state,title=short,shortText=short,text=text or short,point=point}
 end
 
+local function roadTitle(e,name)
+    if e.via then return "Cruza el "..e.via.." hacia "..name end
+    return "Cruza hacia "..name
+end
+
 local function instruction(e,zone,at,saved)
     local name = e.to.name or mapName(e.to.map)
     local origin = e.from.name or mapName(e.from.map)
@@ -234,7 +239,7 @@ local function instruction(e,zone,at,saved)
         local title = (at and "Vuela a " or "Ve al maestro de vuelo de ") .. (at and name or origin)
         return title, "Habla con el maestro de vuelo en "..origin.." y elige «"..name.."» en el mapa de vuelos."
     elseif e.kind == "road" then
-        return "Cruza hacia "..name, "Sigue el camino hasta el paso que comunica con "..name.."."
+        return roadTitle(e,name), "Sigue el camino hasta el paso que comunica con "..name.."."
     elseif e.kind == "portal" then
         return "Atraviesa el portal a "..name, "En "..origin..", usa el portal hacia "..name.."."
     elseif e.kind == "tram" then
@@ -309,7 +314,7 @@ local function crossingView(self,e,saved,sample)
         if distance < math.huge and distance > 95^2 then return end
     end
     local name = e.to.name or mapName(e.to.map)
-    local title = "Cruza hacia "..name
+    local title = roadTitle(e,name)
     local text = "Sigue la carretera hacia "..name.." hasta que cambie la zona."
     if point then
         point.label,point.source = title,"destination-travel"
