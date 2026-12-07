@@ -18,8 +18,12 @@ class PersonalSuiteVerificationTests(unittest.TestCase):
                        "Core.lua", "Leveling.lua", "QuestEngine.lua", "GuideOriginal.lua",
                        "InventoryEquipment.lua", "InventoryCraftingMaterials.lua", "InventorySupplies.lua", "InventoryRules.lua",
                        "InventoryProviders.lua", "InventoryMarket.lua", "InventoryScan.lua", "InventorySort.lua", "InventoryUI.lua",
-                       "InventoryTooltip.lua"]
+                       "InventoryTooltip.lua", "DoesItDie/DoesItDie.xml"]
         self.files = dict.fromkeys(entrypoints, "-- bundled source fixture")
+        for directory in ("DoesItDie", "Media/DoesItDie"):
+            for path in (ROOT / "RutaXP" / directory).iterdir():
+                if path.is_file():
+                    self.files[f"{directory}/{path.name}"] = path.read_bytes()
         self.files["Suite.lua"] = (ROOT / "RutaXP/Suite.lua").read_text(encoding="utf-8-sig")
         self.files["Leveling.lua"] = (ROOT / "RutaXP/Leveling.lua").read_text(encoding="utf8")
         self.version_line = next(line for line in (ROOT / "RutaXP/RutaXP.toc").read_text(encoding="utf-8-sig").splitlines()
@@ -42,9 +46,18 @@ class PersonalSuiteVerificationTests(unittest.TestCase):
 
     def test_uses_packaged_launcher_and_native_registrations(self):
         result = self.check()
-        self.assertEqual(result["compiled_lua"], 17)
+        self.assertEqual(result["compiled_lua"], 36)
         self.assertEqual(set(result["registrations"]), {"Alliance", "Horde"})
         self.assertEqual(sum(result["registrations"].values()), 57)
+
+    def test_rejects_unloaded_damage_module_or_missing_texture(self):
+        stripe = self.files.pop("Media/DoesItDie/Stripes.tga")
+        with self.assertRaisesRegex(ValueError, "Missing Does It Die texture"):
+            self.check()
+        self.files["Media/DoesItDie/Stripes.tga"] = stripe
+        self.files["RutaXP.toc"] = self.files["RutaXP.toc"].replace("\nDoesItDie/DoesItDie.xml", "")
+        with self.assertRaisesRegex(ValueError, "Missing Does It Die module"):
+            self.check()
 
     def test_rejects_inventory_file_present_but_not_loaded(self):
         self.files["RutaXP.toc"] = self.files["RutaXP.toc"].replace("\nInventoryMarket.lua", "")

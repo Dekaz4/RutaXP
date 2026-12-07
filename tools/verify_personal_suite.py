@@ -140,10 +140,11 @@ def check_native_assets(tree, roots):
     return counts
 
 
-def check_launcher(suite, has_inventory):
+def check_launcher(suite, has_inventory, has_dots):
     lua = LuaRuntime()
     ns = lua.table()
     lua.globals().hasInventory = has_inventory
+    lua.globals().hasDots = has_dots
     lua.execute("""
         labels, buttons, actions = {}, {}, {}
         local function noop() end
@@ -162,6 +163,7 @@ def check_launcher(suite, has_inventory):
         end
         function ToggleWorldMap() actions.mapa=true end
         function ForeverDungeonJournal_Toggle() actions.mazmorras=true end
+        SlashCmdList = {DOESITDIE=function() actions.dots=true end}
     """)
     lua.execute(suite, "RutaXP", ns)
     lua.globals().ROOT = ns
@@ -178,13 +180,18 @@ def check_launcher(suite, has_inventory):
         ROOT.Talents = {TogglePanel=function() actions.talentos=true end}
         ROOT.InventoryUI = {Toggle=function() actions.inventario=true end}
         ROOT:HandleSuiteCommand('')
-        assert(#buttons == (hasInventory and 5 or 4))
+        assert(#buttons == 4 + (hasInventory and 1 or 0) + (hasDots and 1 or 0))
         for _, button in ipairs(buttons) do
             assert(type(button.label)=='string' and not labels[button.label])
             labels[button.label]=true
             button:OnClick()
         end
         assert(actions.mapa and actions.mazmorras and actions.guias and actions.talentos)
+        if hasDots then
+            assert(actions.dots and labels["Daño periódico"])
+            actions.dots = nil
+            assert(ROOT:HandleSuiteCommand('daño') and actions.dots)
+        end
         if hasInventory then
             assert(actions.inventario)
             actions.inventario = nil
@@ -283,7 +290,17 @@ def verify(archive_path, addons=None):
             raise ValueError("Missing inventory advice module in the personal suite")
         if version >= (1, 2, 30) and "InventorySort.lua" not in scripts:
             raise ValueError("Missing inventory sorter in the personal suite")
-        check_launcher(tree.read("Suite.lua"), has_inventory)
+        has_dots = version >= (1, 2, 35)
+        if has_dots:
+            required = {"Bootstrap", "Locale", "Locale_esES", "DoesItDie", "Display", "Frames", "Options",
+                        "Nameplates", "Focus", "Execute", "Party", "Procs", "API"}
+            if not {f"DoesItDie/{name}.lua" for name in required} <= set(scripts):
+                raise ValueError("Missing Does It Die module in the personal suite")
+            textures = {"Stripes", "Spark", "Shine", "Sunglasses"}
+            textures.update(f"Dash{axis}{size}" for axis in "HV" for size in (1, 2, 4, 8, 16))
+            if not {f"media/doesitdie/{name.lower()}.tga" for name in textures} <= tree.names.keys():
+                raise ValueError("Missing Does It Die texture in the personal suite")
+        check_launcher(tree.read("Suite.lua"), has_inventory, has_dots)
         report = {"compiled_lua":len(scripts), "xml":len(graph)-len(scripts), "literal_assets":len(assets),
                   "bindings":check_bindings(tree), "registrations":registrations}
         journey_paths = {n for n in tree.names.values() if n.startswith(suite_journey.PREFIX)}
