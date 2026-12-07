@@ -177,3 +177,13 @@ Group quest tags
 GroupQuestData.lua records quest IDs and their group classification for the leveling routes and prerequisites.
 Source: Zephras Forever quest index, https://zephras.com/forever/enUS/quest/, checked 2026-11-18.
 To verify the recorded subset, save the quest index HTML and pass it to tools/build_group_quests.py --check.
+
+Does It Die
+-----------
+DoesItDie/ and Media/DoesItDie/ are based on Does It Die v0.13.0 for WoW Forever.
+Copyright (c) 2026 Joe Greive. MIT license in DoesItDie.txt.
+https://github.com/swirllyman/DoesItDie/releases/download/v0.13.0/DoesItDie-v0.13.0-forever.zip
+SHA-256 3f6f37460b9c082c7dbc28a3ef69945ca061de88b292831f9b81579d506b2142
+RutaXP loads the Lua files in their original order via XML, isolates their namespace and
+saved settings, defers to an enabled standalone copy, and relocates the original textures.
+The Spanish panel, help translations, skull preset and post-cast defaults are RutaXP changes.

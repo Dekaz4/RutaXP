@@ -1,0 +1,22 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- Does It Die v0.13.0, Joe Greive (MIT). See Licenses/DoesItDie.txt. -->
+    <Script file="Bootstrap.lua"/>
+    <Script file="Locale.lua"/>
+    <Script file="Locale_deDE.lua"/>
+    <Script file="Locale_esES.lua"/>
+    <Script file="Locale_frFR.lua"/>
+    <Script file="Locale_koKR.lua"/>
+    <Script file="Locale_ptBR.lua"/>
+    <Script file="Locale_zhCN.lua"/>
+    <Script file="Locale_ruRU.lua"/>
+    <Script file="DoesItDie.lua"/>
+    <Script file="Display.lua"/>
+    <Script file="Frames.lua"/>
+    <Script file="Options.lua"/>
+    <Script file="Nameplates.lua"/>
+    <Script file="Focus.lua"/>
+    <Script file="Execute.lua"/>
+    <Script file="Party.lua"/>
+    <Script file="Procs.lua"/>
+    <Script file="API.lua"/>
+</Ui>

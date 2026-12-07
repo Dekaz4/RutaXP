@@ -117,14 +117,18 @@ def build(root=ROOT, force=False):
         new = Path(new)
         bridge = new / "RutaXPDelta.exe"
         compile_windows(root, bridge, "RutaXPUpdater.DeltaBridge")
-        cmd = [str(python), "-m", "PyInstaller", "--noconfirm", "--onefile", "--noupx",
+        cmd = ["--noconfirm", "--onefile", "--noupx",
                "--console", "--hide-console", "hide-early", "--name", NAME, "--log-level", "WARN",
                "--specpath", str(new), "--distpath", str(new), "--workpath", str(cache / "work")]
         for path in public:
             cmd.extend(["--add-data", str(path) + os.pathsep + path.relative_to(root).parent.as_posix()])
         cmd.extend(["--add-data", str(bridge) + os.pathsep + "tools"])
         cmd.append(str(root / "tools/suite_setup.py"))
-        subprocess.run(cmd, check=True, cwd=root)
+        # The explicit allowlist can exceed Windows' 32,767-character command
+        # line limit. Pass the same arguments to PyInstaller over stdin.
+        runner = "import json, sys; from PyInstaller.__main__ import run; run(json.load(sys.stdin))"
+        subprocess.run([str(python), "-c", runner], input=json.dumps(cmd).encode("ascii"),
+                       check=True, cwd=root)
         product = new / f"{NAME}.exe"
         checksum = digest(product)
         product.replace(binary)

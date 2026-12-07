@@ -2,7 +2,7 @@
 ## Title: RutaXP
 ## Notes: Guías, mapa, mazmorras, talentos e inventario para WoW Forever. Data by Umbral Market · https://umbralmarket.com/forever
 ## Author: Diego
-## Version: 1.2.34
+## Version: 1.2.35
 ## OptionalDeps: RutaXPMarketData
 ## Category: Quests
 ## Category-esES: Misiones
@@ -95,3 +95,4 @@ InventoryScan.lua
 InventorySort.lua
 InventoryUI.lua
 InventoryTooltip.lua
+DoesItDie\DoesItDie.xml

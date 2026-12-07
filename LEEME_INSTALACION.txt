@@ -1,4 +1,4 @@
-RUTAXP 1.2.34 PARA WOW FOREVER
+RUTAXP 1.2.35 PARA WOW FOREVER
 
 1. Cierra WoW y abre tu Instalador_RutaXP.exe de siempre.
 2. Pulsa 1 también en un PC nuevo. Si RutaXP te pide la ubicación de WoW, selecciona la carpeta _forever_. El instalador guarda la carpeta y continúa en la misma ventana. Usa la opción 4 si quieres cambiar de cliente.
@@ -10,6 +10,7 @@ RUTAXP 1.2.34 PARA WOW FOREVER
 8. Con el avance automático activado, el panel indica cuándo puedes terminar objetivos del diario o entregar misiones de camino. «Seguir el paso» pospone esa parada.
 9. Abre las bolsas y pasa el ratón sobre un objeto. Verás Tirar, Tener o Vender y, cuando haya precio, una moneda con el valor por unidad. En Inventario puedes consultar el detalle. Data by Umbral Market · https://umbralmarket.com/forever
 10. Para colocar los objetos por consejo, abre Inventario y pulsa Ordenar mis bolsas. Quedarán juntos los de Tener, después los de Vender y al final los de Tirar. Puedes elegir otro criterio en Agrupar por.
+11. La calavera del retrato indica que el daño periódico pendiente podría matar al enemigo. Abre /rutaxp y pulsa Daño periódico para configurar el aviso. Selecciona un objetivo y escribe /did skull para verlo durante cinco segundos.
 
 En M → Filtros, marca «Solo mi zona» para ver los puntos de interés de la zona en la que está tu personaje.
 

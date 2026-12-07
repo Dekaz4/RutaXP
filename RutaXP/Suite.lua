@@ -20,6 +20,7 @@ local entries = {
     {key="mazmorras", label="Diario de mazmorras", icon="INV_Misc_Book_11", module="ForeverDungeonJournal"},
     {key="talentos", label="Guía de talentos", icon="Ability_Marksmanship"},
     {key="inventario", label="Organizador de inventario", icon="INV_Misc_Bag_08"},
+    {key="dano", label="Daño periódico", icon="Ability_Rogue_Rupture"},
 }
 
 local function open(entry)
@@ -31,6 +32,12 @@ local function open(entry)
         ns.Talents.TogglePanel(true)
     elseif entry.key == "inventario" then
         ns.InventoryUI:Toggle()
+    elseif entry.key == "dano" then
+        if not (SlashCmdList and SlashCmdList.DOESITDIE) then
+            ns:Print("El panel de daño periódico aún no está disponible.")
+            return
+        end
+        SlashCmdList.DOESITDIE("")
     elseif entry.key == "mapa" then
         if not (WorldMapFrame and WorldMapFrame:IsShown()) then ToggleWorldMap() end
     elseif entry.key == "mazmorras" and ForeverDungeonJournal_Toggle then
@@ -82,6 +89,7 @@ function ns:HandleSuiteCommand(command, rest)
     if command == "plan" and self.DungeonPlanner then self.DungeonPlanner:Resume(); return true end
     if command == "repetir" and self.DungeonPlanner then self.DungeonPlanner:Repeat(rest or ""); return true end
     if command == "guías" then command = "guias" end
+    if command == "daño" then command = "dano" end
     for _, entry in ipairs(entries) do
         if command == entry.key then open(entry); return true end
     end

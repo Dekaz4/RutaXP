@@ -1,6 +1,6 @@
 # RutaXP para WoW Forever
 
-RutaXP 1.2.34 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
+RutaXP 1.2.35 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
 
 ## Actualizar
 
@@ -35,6 +35,10 @@ Con el avance automático activado, RutaXP aprovecha objetivos del diario que qu
 | Volver a una mazmorra por libre | `/rutaxp repetir Nombre de la mazmorra` |
 | Ver los talentos y habilidades de tu clase | **N** o `/rutaxp talentos` |
 | Organizar las bolsas y consultar precios de subasta | `/rutaxp inventario` o `/rxbolsas` |
+| Configurar el aviso de daño periódico | `/rutaxp` → **Daño periódico** o `/did` |
+| Probar la calavera durante cinco segundos | Selecciona un objetivo y escribe `/did skull` |
+
+**Daño periódico.** Con **Does It Die** integrado, la franja de la barra de salud muestra el daño pendiente de tus efectos. Si aparece una calavera en el retrato, se estima que ese daño bastará para matar al objetivo. El cálculo se ajusta al observar los pulsos de daño y puede cambiar si el enemigo se cura o el efecto termina antes de tiempo. En el cliente español, los venenos pasivos no cuentan para la calavera. Si ya tienes DoesItDie activo por separado, RutaXP utiliza esa copia con sus propios ajustes.
 
 El panel toma los pasos, los requisitos de misión, las opciones de grupo y los tramos de viaje del motor de RutaXP. Si tienes un capítulo guardado, el addon recupera el avance de ese personaje y comprueba su diario. Un personaje nuevo recibe una recomendación por zona, nivel y facción. En modo dúo cada personaje conserva su propio paso, incluso cuando ayuda a su compañero en uno anterior.
 
@@ -68,7 +72,7 @@ Desde la raíz del proyecto y con Python 3.10 o posterior, indica la carpeta de 
 
 ```powershell
 python tools/build_personal_suite.py --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
-python tools/verify_personal_suite.py dist/RutaXP-1.2.34-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
+python tools/verify_personal_suite.py dist/RutaXP-1.2.35-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
 ```
 
 Los créditos y las licencias se encuentran en [NOTICE.md](NOTICE.md) y en `RutaXP/Licenses`.
