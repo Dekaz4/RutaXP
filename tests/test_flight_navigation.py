@@ -83,6 +83,31 @@ class FlightHost:
 
 
 class FlightNavigationTests(unittest.TestCase):
+    def test_feathermoon_rejects_even_a_saved_ground_choice_but_thalanaar_is_on_land(self):
+        guide = "forever/alliance/50-60/04-western-plaguelands"
+        h = FlightHost(saved={
+            "seen": True, "activeGuide": guide, "auto": False,
+            "duo": {"enabled": False, "autoPair": False},
+            "progress": {guide: {"cursor": 54, "placed": True, "confirmed": {}, "skipped": {}}},
+        })
+        h.s.level = 56
+        h.move(1438, .584, .9393)
+        chapter = h.ns.guides[guide]
+        h.goal = chapter.steps[54].goals[1]
+        self.assertEqual(h.ns.GuideTaxiNodes[41].name, "Bastión Plumaluna")
+        self.assertEqual(h.ns.GuideTaxiNodes[31].name, "Thalanaar")
+        h.ns.char.flightNavigation = h.h.table({"ground": {
+            "key": f"{guide}:{chapter.routeRevision or 1}:54:1:41", "destination": 41}})
+        self.assertFalse(h.view().canGround)
+        self.assertIsNone(h.ns.char.flightNavigation.ground)
+        self.assertFalse(h.f.BeginGround(h.f))
+        for candidate in h.goal.candidates.values():
+            candidate.destinationNodes = h.h.table([31])
+        h.goal.location = "Thalanaar"
+        self.assertTrue(h.view().canGround)
+        self.assertTrue(h.f.BeginGround(h.f))
+        self.assertEqual(h.view().state, "ground")
+
     def test_western_duskwood_walks_to_sentinel_hill_instead_of_backtracking_to_felicia(self):
         h = FlightHost()
         h.h.lua.execute((ADDON/"DestinationTravel.lua").read_text(encoding="utf8"), "RutaXP", h.ns)

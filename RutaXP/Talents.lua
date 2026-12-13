@@ -877,6 +877,21 @@ function T.CreatePanel()
     return panel
 end
 
+-- The client can resolve its localised tooltip even when the talent tree was
+-- remapped. Do not extrapolate the current spell's numbers to a future rank.
+local function effect(spell)
+    if not spell then return end
+    local text = safe(C_Spell and C_Spell.GetSpellDescription or GetSpellDescription, spell)
+    if (issecretvalue and issecretvalue(text)) or type(text) ~= "string" or not text:find("%S") then return end
+    return text
+end
+
+local function talentSpell(c, id)
+    local mapped = c.valid and c.valid.map and c.valid.map[id]
+    local live = mapped and c.live and c.live.nodes[mapped]
+    return live and live.spell or (c.data.nodes[id] and c.data.nodes[id].spell)
+end
+
 local function ensureRow(panel, index)
     local row = panel.rows[index]
     if row then return row end
@@ -912,6 +927,8 @@ local function ensureRow(panel, index)
         if not self.tipTitle or not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(self.tipTitle, 1, 0.85, 0.35)
+        local description = effect(self.tipSpell)
+        if description then GameTooltip:AddLine(description, 1, 1, 1, true) end
         if self.tipBody and self.tipBody ~= "" then
             GameTooltip:AddLine(self.tipBody, 0.85, 0.92, 1, true)
         end
@@ -952,7 +969,7 @@ local function renderSpentTalents(panel, c)
             local known = match and c.data.nodes[match]
             local name = node.name or (known and (known.nameEs or known.name)) or ("Talento " .. id)
             local spec = known and c.data.specs and c.data.specs[known.spec]
-            talents[#talents + 1] = {id = id, name = name, rank = rank, max = node.max, spec = spec}
+            talents[#talents + 1] = {id = id, name = name, rank = rank, max = node.max, spec = spec, spell = node.spell}
         end
     end
     table.sort(talents, function(a, b)
@@ -967,6 +984,7 @@ local function renderSpentTalents(panel, c)
             and string.format("%d/%d", talent.rank, talent.max) or tostring(talent.rank)
         row.tipTitle = string.format("%s (%s)", talent.name, ranks)
         row.tipBody = talent.spec
+        row.tipSpell = talent.spell
         row.lvl:SetText("|cff7edd9cActual|r")
         row.name:SetText(row.tipTitle)
         row.spec:SetText(talent.spec or "")
@@ -1125,6 +1143,10 @@ function T.RenderPanel()
 
     -- Character Guide Summary (Stats, Weapons, Skills, Rotation & Racial Tip)
     local infoLines = {}
+    if activeTab == "talents" and s.next and s.status ~= "unavailable" and not showLiveRanks then
+        local description = effect(talentSpell(c, s.next.node))
+        if description then infoLines[1] = "|cffffd966Efecto del talento|r  " .. description end
+    end
     infoLines[#infoLines + 1] = "|cffffd966Estadísticas a buscar:|r |cffffffff" .. (build.stats or "-") .. "|r"
     infoLines[#infoLines + 1] = "|cff8ec5ffMejores armas:|r |cffd5deeb" .. (build.weapons or "-") .. "|r"
     infoLines[#infoLines + 1] = "|cff7edd9cHabilidades clave (" .. (build.specName or "") .. "):|r |cffd5deeb" .. (build.skills or "-") .. "|r"
@@ -1149,6 +1171,7 @@ function T.RenderPanel()
         for i, sp in ipairs(trainerSpells) do
             shownRows = i
             local row = ensureRow(panel, i)
+            row.tipSpell = nil
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", panel.content, "TOPLEFT", 0, -y)
 
@@ -1207,6 +1230,7 @@ function T.RenderPanel()
             local isNext = s.status ~= "unavailable" and (s.next == pick)
 
             row.tipTitle = string.format("Nivel %d · %s (Rango %d/%d)", pick.level, tName, pick.rank, maxRank)
+            row.tipSpell = talentSpell(c, pick.node)
             row.tipBody = (build.notes and build.notes[pick.level]) or ("Rama: " .. specName)
 
             styleRow(row, i, isNext, isDone, talentIcon)

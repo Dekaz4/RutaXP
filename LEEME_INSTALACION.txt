@@ -1,6 +1,7 @@
-RUTAXP 1.2.35 PARA WOW FOREVER
+RUTAXP 1.3.0 PARA WOW FOREVER
 
 1. Cierra WoW y abre tu Instalador_RutaXP.exe de siempre.
+   Al pasar a 1.3.0 el instalador prepara la suite completa una vez. La opción 1 conserva tu progreso.
 2. Pulsa 1 también en un PC nuevo. Si RutaXP te pide la ubicación de WoW, selecciona la carpeta _forever_. El instalador guarda la carpeta y continúa en la misma ventana. Usa la opción 4 si quieres cambiar de cliente.
 3. Entra con tu personaje. El panel de Journey muestra su capítulo de RutaXP 0.7.36.
 4. Pulsa el título del panel para elegir otro capítulo. /rutaxp zona busca una guía según tu zona, nivel y diario.

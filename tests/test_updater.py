@@ -50,6 +50,7 @@ class UpdaterTests(unittest.TestCase):
     def test_restore_is_validated_local_to_client_and_preserves_both_copies(self): self.check_case("restore")
     def test_running_game_blocks_changes_and_local_settings_can_change_client(self): self.check_case("settings")
     def test_option_1_finds_a_fresh_game_among_leftover_folders(self): self.check_case("menu_detect")
+    def test_option_1_hands_off_recipe_change_without_another_prompt(self): self.check_case("menu_upgrade")
     def test_option_1_replaces_a_remembered_addons_folder_without_the_game(self): self.check_case("menu_moved")
     def test_option_1_retries_a_wrong_folder_and_installs_immediately(self): self.check_case("menu_browse")
     def test_option_1_cancellation_preserves_settings_and_both_clients(self): self.check_case("menu_cancel")

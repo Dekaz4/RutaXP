@@ -2,6 +2,7 @@ local _, ns = ...
 
 function ns:AddInventoryCompactLine(tooltip, item)
     local advice = self.Inventory.adviceLabels[item.advice] or "Tener"
+    if item.advice == "review" then advice = advice .. " |cffffd26a?|r" end
     local price = self:GetInventoryCompactPrice(item)
     tooltip:AddLine(price and (advice .. "  " .. price) or advice, 1, .82, .4)
 end

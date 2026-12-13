@@ -8,7 +8,7 @@ local groups = {{"advice", "Tener / Vender / Tirar"}, {"category", "Tipo de obje
 local sorts = {{"name", "Nombre"}, {"count", "Cantidad"}, {"market", "Precio de subasta"}, {"vendor", "Precio de mercader"}}
 local filters = {{"all", "Todo"}, {"protected", "Mis protegidos"}, {"keep", "Tener"},
     {"sell", "Vender"}, {"discard", "Tirar"}}
-local adviceColors = {keep={.57, .9, .67}, sell={.56, .84, 1}, discard={.8, .77, .72}}
+local adviceColors = {keep={.57, .9, .67}, review={1, .82, .42}, sell={.56, .84, 1}, discard={.8, .77, .72}}
 
 local function settings()
     if type(ns.char.inventory) ~= "table" then ns.char.inventory = {} end
@@ -232,7 +232,7 @@ local function refresh()
             local colors = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[item.quality]
             row.name:SetTextColor(colors and colors.r or 1, colors and colors.g or 1, colors and colors.b or 1)
             row.count:SetText(item.count or 1)
-            row.advice:SetText(adviceLabel(item))
+            row.advice:SetText(adviceLabel(item) .. (item.advice == "review" and " ?" or ""))
             row.advice:SetTextColor(unpack(adviceColors[item.advice] or adviceColors.keep))
             local price = item.quote and item.quote.unitPrice and ns:GetInventoryCompactPrice(item)
             row.price:SetText(price or "")

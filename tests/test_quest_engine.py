@@ -66,6 +66,34 @@ class GroupedGoalTests(unittest.TestCase):
         ], next_goals=[{"t": "note", "text": "Read the next destination"}])
         self.host.initialize()
 
+    def test_no_viable_route_does_not_send_a_veteran_to_the_first_chapter(self):
+        h=QuestEngineHost()
+        h.guide(id="forever/alliance/starter", minLevel=1, maxLevel=10, status="beta",
+                steps=[{"title":"Elwynn", "goals":[{"t":"accept","quest":60}]}])
+        h.state.level=45
+        h.initialize()
+        self.assertIsNone(h.ns.char.activeGuide)
+        h.call("SelectGuide","forever/alliance/starter")
+        self.assertEqual(h.ns.char.activeGuide,"forever/alliance/starter")
+
+    def test_journal_burst_batches_presentations_without_losing_direct_turnins(self):
+        h = self.host
+        h.globals.ns = h.ns
+        h.lua.execute("""
+            queue={}; C_Timer={After=function(t,f) table.insert(queue,f) end}
+            nav,travel,ui=0,0,0
+            function ns:UpdateGuideTravel() travel=travel+1 end
+            function ns:UpdateNavigation() nav=nav+1 end
+            function ns:RefreshUI() ui=ui+1 end
+        """)
+        for _ in range(10):
+            h.fire("QUEST_LOG_UPDATE")
+            h.fire("QUEST_WATCH_UPDATE",100)
+        h.lua.execute("assert(#queue==1); queue[1](); assert(nav==1 and travel==1 and ui==1)")
+        h.fire("QUEST_LOG_UPDATE")
+        h.fire("QUEST_TURNED_IN",100)
+        h.lua.execute("assert(ns.turnedIn[100]); queue[2](); assert(nav==2 and ui==2)")
+
     def test_accept_objectives_and_delivery_cause_separate_goal_transitions(self):
         h = self.host
         self.assertEqual(h.active()[1], 1)
@@ -641,6 +669,28 @@ class TalentGuideTests(unittest.TestCase):
         res2 = talents.Evaluate()
         self.assertEqual(res2.build.key, "arcane_blast")
         self.assertEqual(res2.source, "chosen")
+
+    def test_talent_effect_uses_client_description_and_does_not_leak_into_trainer_tab(self):
+        h = self.host
+        h.globals.TEST.level = 20
+        h.globals.ns = h.ns
+        h.lua.execute("""
+            C_Spell={GetSpellDescription=function(id) return 'Efecto local '..id end}
+            TEST.classToken="PALADIN"
+        """)
+        h.call("Command", "talentos")
+        h.lua.execute("""
+            local t=ns.Talents
+            local panel=t.panel
+            local row=panel.rows[1]
+            assert(row.tipSpell)
+            GameTooltip={SetOwner=function() end,SetText=function() end,Show=function() end,
+                AddLine=function(_,s) if s:find("Efecto local") then captured=s end end}
+            row.scripts.OnEnter(row)
+            assert(captured=='Efecto local '..row.tipSpell)
+            panel.activeTab="spells"; t.RenderPanel()
+            assert(row.tipSpell==nil)
+        """)
 
     def test_toggle_panel_and_slash_command_render_all_51_steps(self):
         h = self.host

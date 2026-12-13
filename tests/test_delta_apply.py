@@ -121,6 +121,19 @@ class DeltaApplyTests(unittest.TestCase):
         self.assertTrue(list(self.store.glob("*/restored")))
         self.invoke("apply")
 
+    def test_interrupted_restore_refuses_corrupt_original_and_can_retry(self):
+        self.invoke("apply")
+        tx = next(self.store.glob("*/committed")).parent
+        (tx / "restoring").touch()
+        (tx / "prior/0").write_bytes(b"broken")
+        self.invoke("recover", ok=False)
+        self.assertFalse((tx / "restored").exists())
+        self.assertEqual((self.addon / "RutaXP.toc").read_bytes(), self.next_toc)
+        (tx / "prior/0").write_bytes(self.initial["Core.lua"])
+        self.invoke("recover")
+        for name, data in self.initial.items():
+            self.assertEqual((self.addon / name).read_bytes(), data)
+
     def test_reopening_game_before_commit_discards_staging(self):
         self.assertIn("WoW opened", self.invoke("opened", ok=False).stderr)
         self.assertEqual((self.addon / "Core.lua").read_bytes(), b"older")

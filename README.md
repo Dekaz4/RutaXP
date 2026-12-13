@@ -1,6 +1,14 @@
 # RutaXP para WoW Forever
 
-RutaXP 1.2.35 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
+RutaXP 1.3.0 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
+
+## Novedades de la versión 1.3.0
+
+- La selección automática comprueba nivel, requisitos y misiones en curso. Al empezar con el diario a medias, prioriza una tarea que puedas hacer. En grupo se conserva el progreso de cada personaje.
+- Antes de salir de la zona, la guía busca entregas y objetivos de camino al primer tramo del viaje. La brújula descarta indicaciones obsoletas y el panel sigue actualizando el trayecto con la flecha oculta.
+- El planificador distingue las previas de las tareas de la mazmorra. Una misión nueva dentro de un ala puede volver a habilitar su preparación.
+- **Mediciones** muestra XP por hora activa, viaje por entrega, muertes y cambios de objetivo sin avance. Si hay al menos diez minutos de datos útiles a un nivel parecido, tu ritmo ayuda a decidir entre capítulos viables. Puedes pausar la medición. Los datos se guardan por personaje.
+- En las bolsas, **Tener ?** indica que conviene revisar el objeto. Un precio gris con **~** indica una estimación de hace al menos dos días. El detalle conserva fecha y fuente. El panel de talentos muestra el efecto cuando el cliente facilita la descripción.
 
 ## Actualizar
 
@@ -8,7 +16,9 @@ Con WoW cerrado, abre **Instalador_RutaXP.exe** y pulsa **1**. Los instaladores 
 
 En un PC nuevo, instala WoW Forever en Battle.net, cierra el juego y pulsa **1** en RutaXP. El instalador busca el juego. Si te pide la ubicación, selecciona la carpeta `_forever_` y la instalación continuará en esa misma ventana. La carpeta queda guardada para la próxima actualización. La opción **4** sirve para cambiar de cliente.
 
-La opción 1 comprueba la versión y aplica los cambios incrementales cuando están disponibles. Desde el instalador 1.2.26 también comprueba los precios de mercado aunque la suite ya esté al día. La opción 2 verifica y repara la instalación completa.
+La opción 1 comprueba la versión y aplica los cambios incrementales cuando están disponibles. El paso a 1.3.0 recompone la suite una vez. Desde el instalador 1.2.26 también comprueba los precios de mercado aunque la suite ya esté al día. La opción 2 verifica y repara la instalación completa.
+
+El botón 1 actualiza el addon y descarga el constructor cuando es necesario. El archivo del instalador que tienes en el PC conserva su versión. Las mejoras de verificación del lanzador y recuperación antes de conectar a GitHub están en [Instalador_RutaXP.exe de la última publicación](https://github.com/Dekaz4/RutaXP/releases/latest/download/Instalador_RutaXP.exe).
 
 La opción **1** también instala **LFG Forever** de Artefius con su paquete de idioma español. Ambos vienen con el instalador y aparecen por separado en la lista de accesorios de WoW. Entra con tu personaje y escribe **/lfg** para buscar grupo.
 
@@ -72,7 +82,7 @@ Desde la raíz del proyecto y con Python 3.10 o posterior, indica la carpeta de 
 
 ```powershell
 python tools/build_personal_suite.py --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
-python tools/verify_personal_suite.py dist/RutaXP-1.2.35-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
+python tools/verify_personal_suite.py dist/RutaXP-1.3.0-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
 ```
 
 Los créditos y las licencias se encuentran en [NOTICE.md](NOTICE.md) y en `RutaXP/Licenses`.

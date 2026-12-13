@@ -64,13 +64,14 @@ local function catalog()
         for _, id in ipairs(ns.order) do if catalogCache.guides[id] ~= ns.guides[id] then same = false; break end end
         if same then return catalogCache.index end
     end
-    local byQuest = {}
+    local byQuest, byGuide = {}, {}
     local guideRefs = {}
     for guideOrder, guideID in ipairs(ns.order or {}) do
         local guide = ns.guides[guideID]
         guideRefs[guideID] = guide
         if compatibleGuide(guide) then
             local perGuide, sequence = {}, 0
+            byGuide[guideID] = perGuide
             for stepIndex, step in ipairs(guide.steps or {}) do
                 local goals = step.goals or { step }
                 for goalIndex, goal in ipairs(goals) do
@@ -88,6 +89,39 @@ local function catalog()
             for id, records in pairs(perGuide) do
                 byQuest[id] = byQuest[id] or {}
                 byQuest[id][#byQuest[id] + 1] = records
+            end
+        end
+    end
+    -- Some pickups, work and turn-ins span several chapters. Follow only
+    -- unambiguous, compatible guide links, stopping at a fresh acceptance.
+    -- Keep each chapter's original records for players already on the quest.
+    for guideID, quests in pairs(byGuide) do
+        local chain
+        for id, records in pairs(quests) do
+            local pickup
+            for _, record in ipairs(records) do
+                if action(record.goal) == "accept" then pickup = true
+                elseif action(record.goal) == "turnin" then pickup = nil end
+            end
+            if pickup then
+                chain = chain or ns:GetLinkedGuideChain(guideRefs[guideID])
+                local joined, finished = {}, false
+                for _, record in ipairs(records) do joined[#joined+1] = record end
+                for _, nextGuide in ipairs(chain) do
+                    local following = byGuide[nextGuide.id]
+                    if not following then break end
+                    for _, record in ipairs(following[id] or {}) do
+                        local kind = action(record.goal)
+                        if kind == "accept" then finished = true; break end
+                        joined[#joined+1] = record
+                        if kind == "turnin" then
+                            byQuest[id][#byQuest[id]+1] = joined
+                            finished = true
+                            break
+                        end
+                    end
+                    if finished then break end
+                end
             end
         end
     end
@@ -211,7 +245,12 @@ resolve = function(id, ctx, path, depth)
                             chosen[#chosen + 1] = record
                         end
                     end
-                    if not hasWork and not completed(id) then
+                    local starter = accept and accept.item and not active(id) and accept.item
+                    local count = starter and (read(C_Item and C_Item.GetItemCount, starter, false)
+                        or read(GetItemCount, starter, false) or 0)
+                    if starter and not hasWork and count < 1 then
+                        lastReason = "Necesitas «" .. (accept.itemName or title(id, accept.title)) .. "» para iniciar la misión."
+                    elseif not hasWork and not starter and not completed(id) then
                         lastReason = "La fuente de " .. title(id, accept and accept.title) .. " no describe sus objetivos. Acéptala y consulta el diario; la entrega podrá recuperarse cuando el juego la marque completa."
                     else
                         plan.order[#plan.order + 1] = id

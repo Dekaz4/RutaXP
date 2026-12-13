@@ -181,7 +181,13 @@ end
 local function add(stitch, group, point)
     local mapID, row = point[1], point[2]
     local u, v, continent, north, west = worldPoint(stitch, mapID, row)
-    if not u or not v then return end
+    if not u or not v then
+        -- A zone transform may still be loading on the first opening.
+        -- Retry only missing rows on the next refresh, never in this batch.
+        group.missing = group.missing or {}
+        group.missing[#group.missing+1] = point
+        return
+    end
     -- Each map rounds its own percentages. A city and its parent zone can
     -- report the same NPC several yards apart. Keep different NPCs distinct.
     local id = row[9] or string.format("%s/%.5f/%.5f", row[5], u, v)
@@ -257,8 +263,9 @@ local function build()
     local stitch = mapNamespace.MapStitch
     local remaining = 32
     for _, group in pairs(groups) do
-        while group.enabled and group.next <= #group.points do
-            add(stitch, group, group.points[group.next])
+        local batch = group.batch or group.points
+        while group.enabled and group.next <= #batch do
+            add(stitch, group, batch[group.next])
             group.next = group.next + 1
             remaining = remaining - 1
             if remaining == 0 then
@@ -300,8 +307,12 @@ function tracking.Refresh(openMap)
                 if group.look then
                     stitch.ClearPinSet(group.set)
                     group.next, group.seen = 1, {}
+                    group.batch, group.missing = nil, nil
                 end
                 group.look = {texture = texture, fallback = fallback, size = PIN_SIZE}
+            end
+            if not scheduled and group.missing and group.next > #(group.batch or group.points) then
+                group.batch, group.next, group.missing = group.missing, 1, nil
             end
         end
         if group.set and group.set.on ~= group.enabled then stitch.SetPinSetOn(group.set, group.enabled) end

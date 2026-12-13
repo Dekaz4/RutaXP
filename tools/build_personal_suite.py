@@ -184,9 +184,32 @@ def merged_bindings(modules):
     return ET.tostring(bindings, encoding="utf-8")
 
 
+def module_source(name, root):
+    return Module(name, root) if (root / (name + ".toc")).is_file() else InstalledModule(name, root)
+
+
+def validate_module_source(name, root):
+    """Check just this candidate, so a damaged module need not disqualify its siblings."""
+    try:
+        if name == "Journey" and (root / "Journey.toc").is_file():
+            contents = suite_journey.contents(root)
+        else:
+            module = module_source(name, root)
+            if name != "Journey":
+                if not module.metadata.get("Title"):
+                    raise ValueError(f"Falta el título de {name}.")
+                merged_bindings([module])
+            contents = module.contents()
+        # Consume the lazy readers, including the per-file SHA256 checks on
+        # embedded modules. Staging reads them afresh before activation.
+        for _ in contents:
+            pass
+    except (KeyError, ET.ParseError) as error:
+        raise ValueError(f"Metadatos no válidos de {name}: {error}") from error
+
+
 def write_suite(template, roots, emit, report=None):
-    modules = [Module(name, roots[name]) if (roots[name] / (name + ".toc")).is_file()
-               else InstalledModule(name, roots[name]) for name in MODULES]
+    modules = [module_source(name, roots[name]) for name in MODULES]
     base = (template / "RutaXP.toc").read_text(encoding="utf-8-sig")
     _, metadata = lines_and_metadata(base)
     for key in ("SavedVariables", "SavedVariablesPerCharacter", "OptionalDeps"):

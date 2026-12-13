@@ -77,7 +77,7 @@ function ns:IsStepComplete(step)
     return false
 end
 
-function ns:Sync()
+function ns:Sync(checkedGuide, checkedStep)
     local guide, step, state = self:GetCurrent()
     while guide and self.char.auto and not state.review do
         while step and self:IsStepComplete(step) do
@@ -90,7 +90,9 @@ function ns:Sync()
         self:ApplyGuideContinuation(successor)
         guide, step, state = self:GetCurrent()
     end
-    if self.UpdateGuideTravel then self:UpdateGuideTravel() end
+    if self.UpdateGuideTravel and (not checkedGuide or guide ~= checkedGuide or step ~= checkedStep) then
+        self:UpdateGuideTravel()
+    end
     if self.RefreshUI then self:RefreshUI() end
 end
 
@@ -350,8 +352,24 @@ function ns:Initialize()
     local active = self.guides[self.char.activeGuide]
     if not active then
         local recommended = self.GetRecommendedGuide and self:GetRecommendedGuide()
-        local guides = self:GetVisibleGuides("", false)
-        self.char.activeGuide = (recommended and recommended.id) or (guides[1] and guides[1].id) or self.order[1]
+        self.char.activeGuide = recommended and recommended.id
+        if not recommended then
+            -- Standalone user guides have no level catalogue. With ranked
+            -- chapters, an empty result must not send a veteran to level 1.
+            local ranked = false
+            for _, id in ipairs(self.order) do
+                if self.RankGuides and self.guides[id].status == "beta" and id:match("^forever/") then
+                    ranked = true
+                    break
+                end
+            end
+            if not ranked then
+                local guides = self:GetVisibleGuides("", false)
+                self.char.activeGuide = (guides[1] and guides[1].id) or self.order[1]
+            else
+                self:Print("No hay una ruta disponible para tu nivel y diario. Puedes elegir un capítulo en /rutaxp guias.")
+            end
+        end
         if self.char.activeGuide and self.guides[self.char.activeGuide] and self.guides[self.char.activeGuide].status == "beta" then
             local state = self:GetProgress(self.char.activeGuide)
             state.placed = false
@@ -371,6 +389,15 @@ function ns:Initialize()
     if WOW_PROJECT_ID ~= (WOW_PROJECT_CAMELOT or 18) then
         self:Print("Cliente distinto de Forever detectado. Esta versión se ha preparado para Forever; comprueba /rutaxp version.")
     end
+end
+
+-- One journal mutation often fires both events repeatedly. Keep event-specific
+-- bookkeeping immediate, and coalesce the expensive views until the next frame.
+local journalPending = false
+local function flushJournal()
+    if not journalPending then return end
+    journalPending = false
+    if ns.initialized then ns:Sync() end
 end
 
 ns.events = CreateFrame("Frame")
@@ -421,6 +448,14 @@ ns.events:SetScript("OnEvent", function(_, event, first, second)
         if ns.ObserveDirectTurnin and (event == "QUEST_TURNED_IN" or event == "QUEST_ACCEPTED" or event == "QUEST_REMOVED") then
             ns:ObserveDirectTurnin(event, event == "QUEST_ACCEPTED" and (second or first) or first)
         end
+        if (event == "QUEST_LOG_UPDATE" or event == "QUEST_WATCH_UPDATE") and C_Timer and C_Timer.After then
+            if not journalPending then
+                journalPending = true
+                C_Timer.After(0, flushJournal)
+            end
+            return
+        end
+        journalPending = false
         ns:Sync()
     end
 end)

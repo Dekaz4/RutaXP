@@ -620,6 +620,12 @@ local function blockedWaypoint(self, point)
     return point
 end
 
+local function discardPath(self)
+    self.points,self.left,self.arc,self.index=nil,nil,nil,nil
+    self.turns,self.turnCursor,self.steeringIndex,self.corridor=nil,nil,nil,nil
+    self.refreshWanted=true
+end
+
 function W:Resolve(point)
     if type(point)~="table" then
         if self.key then
@@ -732,6 +738,19 @@ function W:Resolve(point)
     end
     local points,index=self.points,self.index or 1
     if points then
+        -- A refresh replaces self.target before the new polyline arrives.
+        -- Compare the two destinations, not the next bend (a real road can
+        -- initially lead away from its goal). Never steer towards the old
+        -- destination once the live marker is on the other side of us.
+        local last=points[#points]
+        if self.refreshWanted and distance(last.x,last.y,latest.x,latest.y)>4 and
+            (last.x-px)*(latest.x-px)+(last.y-py)*(latest.y-py)<=0 then
+            discardPath(self)
+            if not self.failure and not self.pending then
+                self.phase,self.text="pending","Actualizando el camino hasta el nuevo destino…"
+            end
+            return blockedWaypoint(self,out)
+        end
         local off,floorOK,behind
         index,off,floorOK,behind=self:_Follow(px,py,pz)
         -- Replan from where the player really is; never skip across a wall
@@ -742,9 +761,7 @@ function W:Resolve(point)
         local stale=self.pending or self.refreshWanted or self.failure
         local lost=off>(stale and 6 or 12) and not canAim(points,index,index,continent,px,py,pz,self.corridor)
         if off>30 or not floorOK or behind or lost then
-            self.points,self.left,self.arc,self.index=nil,nil,nil,nil
-            self.turns,self.turnCursor,self.steeringIndex,self.corridor=nil,nil,nil,nil
-            self.refreshWanted=true
+            discardPath(self)
             diagnostic(self,not floorOK and "floor" or behind and "behind" or "drift")
             if not self.pending and now()-(self.lastAsk or -100)>=2 then
                 self:_Ask(engine,continent,px,py,pz,latest,not floorOK and "floor" or behind and "behind" or "drift",camp)

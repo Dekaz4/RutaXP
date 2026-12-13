@@ -299,7 +299,9 @@ namespace RutaXPUpdater
             if (!File.Exists(Path.Combine(root, "RutaXP.toc"))) return null;
             try { return TocVersion(root); } catch (IOException) { return null; }
         }
-        internal static bool CompleteSuite(string addons, string version)
+        // Cheap eligibility only. The delta path validates the entire base once
+        // while holding the transaction lock, after downloading the patch.
+        static bool HasSuiteLayout(string addons, string version)
         {
             string root = Path.Combine(addons, "RutaXP"), manifest = Path.Combine(root, "manifest.sha256");
             foreach (string entry in new[] { @"RutaXP\RutaXP.toc", @"RutaXP\manifest.sha256", @"RutaXP\Leveling.lua",
@@ -320,6 +322,48 @@ namespace RutaXPUpdater
                     if (row == tocLine) return true;
             }
             return false;
+        }
+        // Only a no-change version check may use this cache. Delta activation
+        // and repair always verify the files, independent of their timestamps.
+        static string SuiteStamp(string root)
+        {
+            InstallerCore.RejectLinks(root);
+            var pending = new Stack<DirectoryInfo>();
+            var files = new List<string>();
+            pending.Push(new DirectoryInfo(root));
+            while (pending.Count != 0)
+                foreach (FileSystemInfo item in pending.Pop().EnumerateFileSystemInfos())
+                {
+                    if ((item.Attributes & FileAttributes.ReparsePoint) != 0)
+                        throw new IOException("No se permiten enlaces en la suite.");
+                    if (item is DirectoryInfo) { pending.Push((DirectoryInfo)item); continue; }
+                    var file = (FileInfo)item;
+                    files.Add(file.FullName.Substring(root.Length + 1) + "\t" + file.Length + "\t" +
+                        file.CreationTimeUtc.Ticks + "\t" + file.LastWriteTimeUtc.Ticks);
+                }
+            files.Sort(StringComparer.Ordinal);
+            string manifest = Hash(File.ReadAllBytes(Path.Combine(root, "manifest.sha256")));
+            return Hash(StrictUtf8.GetBytes(manifest + "\n" + String.Join("\n", files)));
+        }
+        internal static bool CompleteSuite(string addons, string version)
+        {
+            if (!HasSuiteLayout(addons, version)) return false;
+            string root = Path.Combine(addons, "RutaXP"), store = InstallerCore.BackupStore(addons);
+            const string key = "verified-suite";
+            try
+            {
+                string stamp = SuiteStamp(root);
+                try { if (ClientSettings.Load(store, key) == stamp) return true; }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                InstallerCore.Manifest(root);
+                if (SuiteStamp(root) != stamp) return false;
+                try { ClientSettings.Save(store, key, stamp); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                return true;
+            }
+            catch (IOException) { return false; }
         }
         internal static UpdateResult ApplyDelta(string addons, byte[] archive, string from, string to, Action guard)
         {
@@ -453,7 +497,6 @@ namespace RutaXPUpdater
             string addons = ResolveClient(client); RequireClosed(running);
             string target = Path.Combine(addons, "RutaXP");
             if (suiteSetup == null) InstallerCore.RequirePublicTarget(target);
-            ReleaseInfo release = ParseRelease(Encoding.UTF8.GetString(Download(fetch, LatestUrl, 1024 * 1024)));
             string gameRoot = Path.GetDirectoryName(Path.GetDirectoryName(addons));
             Action guard = delegate { RequireClosed(running); if (beforeActivate != null) beforeActivate(); RequireClosed(running); };
             bool fullRequired = false;
@@ -462,6 +505,8 @@ namespace RutaXPUpdater
                 try { IncrementalInstall.Recover(gameRoot, delegate { RequireClosed(running); }); }
                 catch (IncrementalBaseMismatchException) { fullRequired = true; }
             }
+            // An interrupted local patch must be recoverable even when GitHub is offline.
+            ReleaseInfo release = ParseRelease(Encoding.UTF8.GetString(Download(fetch, LatestUrl, 1024 * 1024)));
             string installed = ReadInstalledVersion(addons);
             if (installed != null && CompareVersions(release.Version, installed) < 0
                 || versionFloor != null && CompareVersions(release.Version, versionFloor) < 0)
@@ -472,13 +517,18 @@ namespace RutaXPUpdater
                 try { InstallerCore.Manifest(target); valid = true; } catch (IOException) { }
                 if (valid) { RequireClosed(running); return new UpdateResult { Version = release.Version, Target = target, LatestVerified = true }; }
             }
-            bool eligibleSuite = suiteSetup != null && !repair && !fullRequired && installed != null && CompleteSuite(addons, installed);
+            bool eligibleSuite = suiteSetup != null && !repair && !fullRequired && installed != null;
             if (eligibleSuite && installed == release.Version)
-                return RefreshBundledMarket(new UpdateResult { Version = installed, Target = target, LatestVerified = true },
-                    addons, openBundled, suiteSetup);
+            {
+                if (CompleteSuite(addons, installed))
+                    return RefreshBundledMarket(new UpdateResult { Version = installed, Target = target, LatestVerified = true },
+                        addons, openBundled, suiteSetup);
+                fullRequired = true;
+                eligibleSuite = false;
+            }
             string sums = Encoding.UTF8.GetString(Download(fetch, release.ChecksumsUrl, 1024 * 1024));
             DeltaAsset delta;
-            if (eligibleSuite && release.Deltas.TryGetValue(installed, out delta))
+            if (eligibleSuite && release.Deltas.TryGetValue(installed, out delta) && HasSuiteLayout(addons, installed))
             {
                 byte[] patch = Download(fetch, delta.Url, delta.Size);
                 if (patch.LongLength != delta.Size) throw new IOException("Tamano de la actualizacion incremental incorrecto.");
@@ -688,13 +738,14 @@ namespace RutaXPUpdater
         public static string DirectoryPath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RutaXP"); } }
         public static string Load(string directory, string key)
         {
-            if (key != "client" && key != "latest") throw new IOException("Ajuste no valido.");
+            if (key != "client" && key != "latest" && key != "verified-suite") throw new IOException("Ajuste no valido.");
             string file = Path.Combine(InstallerCore.Normalize(directory), key + ".txt"); InstallerCore.RejectLinks(file);
+            if (key == "verified-suite" && (!File.Exists(file) || new FileInfo(file).Length != 64)) return null;
             return File.Exists(file) ? File.ReadAllText(file, Encoding.UTF8).Trim() : null;
         }
         public static void Save(string directory, string key, string value)
         {
-            if (key != "client" && key != "latest") throw new IOException("Ajuste no valido.");
+            if (key != "client" && key != "latest" && key != "verified-suite") throw new IOException("Ajuste no valido.");
             directory = InstallerCore.Normalize(directory); InstallerCore.RejectLinks(directory); Directory.CreateDirectory(directory);
             string file = Path.Combine(directory, key + ".txt"); InstallerCore.RejectLinks(file);
             string temporary = Path.Combine(directory, "setting." + Guid.NewGuid().ToString("N"));

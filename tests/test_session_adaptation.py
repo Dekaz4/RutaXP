@@ -75,6 +75,10 @@ class SessionAdaptationTests(unittest.TestCase):
         self.lua = LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute(STUBS)
         self.ns = self.lua.globals().MakeNS()
+        # Adaptation delegates scoring to the same module as first login.
+        guards = self.ns.Sync, self.ns.SelectGuide
+        self.load("QuestEngine.lua", self.ns)
+        self.ns.Sync, self.ns.SelectGuide = guards
         self.load("Session.lua", self.ns)
         self.load("Adaptation.lua", self.ns)
         self.lua.globals().NS = self.ns
@@ -86,9 +90,41 @@ class SessionAdaptationTests(unittest.TestCase):
     def run_lua(self, code):
         self.lua.execute(code)
 
+    def test_preference_uses_local_play_history_only_for_comparable_level_and_guide(self):
+        self.run_lua("""
+        local m={activeSeconds=1800,activeXP=480,quests=5,travelSeconds=60,samples=1700}
+        NS.char.sessions={history={{levelStart=10,totals=m,byGuide={current=m}}}}
+        local score=NS.Session:GuidePreference('current')
+        assert(score>0 and score<=18)
+        assert(NS.Session:GuidePreference('different')==0)
+        m.activeXP=5; m.deaths=4; m.travelSeconds=1400; m.quests=1
+        assert(NS.Session:GuidePreference('current')<0)
+        TEST.level=15; assert(NS.Session:GuidePreference('current')==0)
+        TEST.level=10; m.instanceSeconds=250; assert(NS.Session:GuidePreference('current')==0)
+        m.instanceSeconds=0; m.activeSeconds=120; assert(NS.Session:GuidePreference('current')==0)
+        m.activeSeconds=1800; m.xpUncertain=1; assert(NS.Session:GuidePreference('current')==0)
+        m.xpUncertain=0
+        NS.Session:Initialize(); assert(NS.Session:GuidePreference('current')<0)
+        NS.Session:Reset(true); assert(NS.Session:GuidePreference('current')==0)
+        """)
+
+    def test_redirects_ignore_progress_transient_candidates_and_pause(self):
+        self.run_lua("""
+        local s=NS.Session
+        s:Initialize()
+        local function hold(id) s:ObserveDestination(id); Advance(NS,3); s:ObserveDestination(id) end
+        hold(101); s:ObserveDestination(102); hold(101)
+        assert(s:GetSummary().redirects==0)
+        hold(102); assert(s:GetSummary().redirects==1)
+        TEST.xp=950; s:OnEvent('PLAYER_XP_UPDATE','player')
+        hold(103); s:SetPaused(true); hold(104)
+        assert(s:GetSummary().redirects==1)
+        """)
+
     def test_active_afk_pause_xp_level_up_deaths_and_event_registration(self):
         self.run_lua('''
-        assert(NS.Session:Initialize()); NS.Session:Initialize(); assert(TEST.frames==1)
+        local framesBefore=TEST.frames
+        assert(NS.Session:Initialize()); NS.Session:Initialize(); assert(TEST.frames==framesBefore+1)
         Advance(NS,10,7)
         NS.Session:SetPaused(true); Advance(NS,5)
         TEST.xp=950; NS.Session:OnEvent("PLAYER_XP_UPDATE","player")
@@ -242,6 +278,7 @@ class SessionAdaptationTests(unittest.TestCase):
     def test_live_duo_lower_level_and_different_races_never_remove_class_or_group_requirements(self):
         self.run_lua('''
         TEST.level=20
+        NS.char.includeGroupQuests=true
         NS.guides.current.steps[1].goals={{t="kill",quest=101,only={classes={"WARRIOR"}},group={kind="group",size=5}}}
         AddGuide(NS,"meet",10,15,1429,nil,202)
         NS.Duo={GetContext=function() return {enabled=true,known=true,online=true,sameParty=true,partnerLevel=10,partnerRace="Dwarf",partnerClass="PRIEST"} end}

@@ -60,6 +60,32 @@ class LocalCircuitTests(unittest.TestCase):
         replacement = self.choose(h, 13, 1)
         self.assertTrue(replacement is None or replacement.goal.quest != 194)
 
+    def test_remote_action_checks_the_first_leg_and_preserves_a_boarding_decision(self):
+        h = self.host(find_goal={"quest":191,"t":"kill"}, x=.266,y=.168)
+        self.active(h,194,8)
+        h.h.lua.execute("""
+            local n=ACCESS_NS
+            local guide=n.guides[n.char.activeGuide]
+            local row=guide.steps[13].goals[1]
+            local target=n:GetGoalWaypoint(row)
+            n.TravelRouting={EstimateJourney=function(p,zone)
+                assert(p.mapID==1429 and zone==1434)
+                if TEST.noRoute then return end
+                return {entry={map=zone,x=target.x,y=target.y}}
+            end}
+            row.map=1429
+            row.waypoint={mapID=1429,x=.4,y=.5}
+            function n:GetDestinationTravelView() return {state=TEST.mode} end
+        """)
+        for mode, no_route in (('boarding',False), ('approach',True)):
+            h.s.mode, h.s.noRoute = mode,no_route
+            h.ns.LocalCircuit.Invalidate(h.ns.LocalCircuit)
+            self.assertIsNone(self.choose(h,13,1))
+        h.s.noRoute = False
+        h.ns.LocalCircuit.Invalidate(h.ns.LocalCircuit)
+        self.assertEqual(self.choose(h,13,1).goal.quest,194)
+        self.assertEqual(h.state.cursor,13)
+
     def test_no_detour_if_terrain_unconfirmed_or_too_expensive(self):
         for verdict in (False, None):
             with self.subTest(verdict=verdict):

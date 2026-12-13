@@ -384,6 +384,39 @@ class LocalSuiteInstallTests(unittest.TestCase):
         self.assertTrue((self.addons / "OpenMap/old").exists())
         self.assertTrue((self.addons / "RutaXP/old").exists())
 
+    def test_restore_preflights_every_backup_before_changing_live_addons(self):
+        self.script("-Archive", self.archive)
+        first = next(self.store.glob("*/committed")).parent
+        (self.package / "Suite.lua").write_bytes(b"-- newest")
+        self.pack()
+        self.script("-Archive", self.archive)
+        prior = first / "prior/0"
+        parked = self.work / "unavailable"
+        prior.rename(parked)
+        self.script("-Restore", ok=False)
+        self.assertEqual((self.addons / "RutaXP/Suite.lua").read_bytes(), b"-- newest")
+        self.assertFalse((self.addons / "OpenMap").exists())
+        self.assertFalse(any(self.store.glob("*/restoring")))
+        self.assertFalse(any(self.store.glob("*/restored")))
+        parked.rename(prior)
+        (prior / "old").write_bytes(b"damaged")
+        self.script("-Restore", ok=False)
+        self.assertFalse(any(self.store.glob("*/restoring")))
+        self.assertEqual((self.addons / "RutaXP/Suite.lua").read_bytes(), b"-- newest")
+        (prior / "old").write_bytes(b"RutaXP")
+        self.script("-Restore")
+        self.assertEqual((self.addons / "RutaXP/old").read_bytes(), b"RutaXP")
+
+    def test_resume_restore_accepts_an_original_already_back_at_destination(self):
+        self.script("-Archive", self.archive)
+        tx = next(self.store.glob("*/committed")).parent
+        (tx / "restoring").touch()
+        (tx / "prior/1").rename(self.addons / "OpenMap")
+        self.script("-Restore")
+        self.assertTrue((tx / "restored").exists())
+        for module in (*MODULES, "RutaXP"):
+            self.assertEqual((self.addons / module / "old").read_text(), module)
+
     def test_running_client_prevents_activation_and_backups(self):
         def ps_arg(value):
             return "'" + str(value).replace("'", "''") + "'"

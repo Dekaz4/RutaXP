@@ -174,6 +174,57 @@ class IncrementalUpdaterTests(unittest.TestCase):
         self.assertIn("GET " + self.full_name, out)
         self.assertIn("SUITE --addons", out)
 
+    def test_missing_native_script_on_current_version_forces_full_repair(self):
+        self.update()
+        self.update()  # populate the same-version cache
+        (self.addon / "Core.lua").unlink()
+        out = self.update(ok=False)
+        self.assertIn("GET " + self.full_name, out)
+        self.assertIn(" --full", out)
+
+    def test_same_version_cache_invalidated_by_equal_size_edit_or_manifest_change(self):
+        self.update()
+        self.update()
+        store = self.root / "RutaXP-Suite-Backups" / self._testMethodName / "_forever_"
+        cache = store / "verified-suite.txt"
+        self.assertEqual(len(cache.read_bytes()), 64)
+        stamp = cache.stat().st_mtime_ns
+        self.assertIn("changed=False", self.update())
+        self.assertEqual(cache.stat().st_mtime_ns, stamp)
+        guide = self.addon / "Leveling.lua"
+        original = guide.read_bytes()
+        guide.write_bytes(b"X" * len(original))
+        os.utime(guide, (1000000000, 1000000000))
+        self.assertIn(" --full", self.update(ok=False))
+        guide.write_bytes(original)
+        self.update()
+        manifest = self.addon / "manifest.sha256"
+        stamp = manifest.stat().st_mtime_ns
+        manifest.write_bytes(manifest.read_bytes().replace(sha(original).encode(), b"0" * 64))
+        os.utime(manifest, ns=(stamp, stamp))
+        self.assertIn(" --full", self.update(ok=False))
+
+    def test_corrupt_unchanged_guide_rejects_delta_before_activation(self):
+        put(self.addon, "Leveling.lua", b"")
+        out = self.update(ok=False)
+        self.assertIn("GET " + self.full_name, out)
+        self.assertIn(" --full", out)
+        self.assertEqual((self.addon / "Core.lua").read_bytes(), b"old")
+        self.assertEqual((self.addon / "RutaXP.toc").read_bytes(), self.toc)
+
+    def test_offline_update_recovers_local_interrupted_delta_first(self):
+        tx = self.root / "RutaXP-Suite-Backups" / self._testMethodName / "_forever_" / ("1" * 17 + "-" + "b" * 32)
+        put(tx, "new/0", b"new")
+        put(tx, "plan.json", json.dumps({"type": "RutaXP-native-delta-v1", "rows": [{
+            "dest": "Interface/AddOns/RutaXP/Core.lua", "old": True, "add": True, "sources": []
+        }]}).encode())
+        (tx / "prior").mkdir()
+        (self.addon / "Core.lua").rename(tx / "prior/0")
+        (self.remote / "latest").unlink()
+        self.assertIn("GET latest", self.update(ok=False))
+        self.assertEqual((self.addon / "Core.lua").read_bytes(), b"old")
+        self.assertTrue((tx / "restored").exists())
+
     def test_local_edit_falls_back_and_repair_skips_delta(self):
         put(self.addon, "Core.lua", b"edited")
         out = self.update(ok=False)

@@ -46,38 +46,6 @@ local function duoReal(duo)
     -- A manually entered partner level is not proof of a live two-player group.
     return duo.enabled == true and duo.known == true and duo.online == true and duo.sameParty == true
 end
-local function guideAllowed(guide, who, level)
-    return (not guide.faction or guide.faction == who.faction)
-        and matches(guide.classes, who.class) and matches(guide.races, who.race)
-        and level >= (guide.minLevel or 1) and level <= (guide.maxLevel or 60) + 2
-end
-
-local function questStats(guide, who, cache)
-    local seen, active, total, done, deferred = {}, 0, 0, 0, false
-    for _, step in ipairs(guide.steps or {}) do
-        if only(step.only, who) then
-            for _, goal in ipairs(step.goals or {}) do
-                local id = goal.quest or goal.questID
-                if id and not seen[id] and only(goal.only, who)
-                    and ((ns.GetGroupDeferralReason and ns:GetGroupDeferralReason(goal, step, guide))
-                        or (ns.GetLevelingDetourReason and ns:GetLevelingDetourReason(goal))) then
-                    -- A later ready turn-in for this same quest can still count.
-                    deferred = true
-                elseif id and not seen[id] and not goal.optional and only(goal.only, who) then
-                    seen[id], total = true, total + 1
-                    if not cache[id] then
-                        cache[id] = {
-                            active=safe(C_QuestLog and C_QuestLog.IsOnQuest, id) == true,
-                            done=(ns.turnedIn and ns.turnedIn[id]) == true or safe(C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted, id) == true or safe(IsQuestFlaggedCompleted, id) == true,
-                        }
-                    end
-                    if cache[id].done then done = done + 1 elseif cache[id].active then active = active + 1 end
-                end
-            end
-        end
-    end
-    return active, total, done, deferred
-end
 
 function Adaptation:Invalidate() self.cachedAt = nil end
 
@@ -85,8 +53,7 @@ function Adaptation:GetSuggestions()
     if not ns.char then return {} end
     local who, duo = player(), duoContext()
     local real = duoReal(duo)
-    local level = who.level
-    if real and number(duo.partnerLevel) and duo.partnerLevel > 0 then level = math.min(level, duo.partnerLevel) end
+    local level = ns:RecommendationLevel(duo)
     local current = ns.guides and ns.guides[ns.char.activeGuide]
     local state = current and ns.char.progress and ns.char.progress[current.id]
     local now = number(safe(GetTime)) or 0
@@ -137,22 +104,17 @@ function Adaptation:GetSuggestions()
         end
     end
 
-    local best, score, bestActive, cache = nil, -math.huge, 0, {}
-    for _, id in ipairs(ns.order or {}) do
-        local guide = ns.guides[id]
-        if guide and guideAllowed(guide, who, level) then
-            local active, total, done, deferred = questStats(guide, who, cache)
-            if total == 0 and not deferred or done < total then
-                local rating = active * 50 + (guide.zone == who.map and 100 or 0) + (guide.races and 15 or 0) - math.abs(level - (guide.minLevel or 1))
-                if current and current.id == id then rating = rating + 5 end
-                if rating > score then best, score, bestActive = guide, rating, active end
-            end
-        end
-    end
+    local best, bestActive = ns:RankGuides(level, true)
     if best and (not current or best.id ~= current.id) then
-        append("Ruta adecuada: " .. best.title,
-            "Encaja con el nivel " .. level .. ", tu facción y tus requisitos de raza/clase" .. (bestActive > 0 and ("; incluye " .. bestActive .. " misiones de tu registro") or "") .. ". Cambiarla requiere pulsar esta sugerencia; conserva tu progreso anterior.",
-            best.id, "Coinciden nivel y requisitos" .. (best.zone == who.map and ", y estás en su zona." or "."))
+        local reason = level > (best.maxLevel or 60)
+            and ("Es el tramo anterior disponible. Llega hasta el nivel " .. best.maxLevel .. ".")
+            or ("Encaja con el nivel " .. level .. " y tu personaje.")
+        if best.zone == who.map then reason = reason .. " Estás en su zona." end
+        if bestActive == 1 then reason = reason .. " Incluye una misión de tu diario."
+        elseif bestActive > 1 then reason = reason .. " Incluye " .. bestActive .. " misiones de tu diario." end
+        append("Ruta sugerida · " .. best.title, reason .. " Si la eliges, conservas tu progreso anterior.", best.id, reason)
+    elseif not best then
+        append("Revisa tus misiones pendientes", "No encuentro una ruta disponible para tu nivel y requisitos. Puedes elegir una guía manualmente.")
     elseif current and (level < (current.minLevel or 1) or level > (current.maxLevel or 60) + 2) then
         append("Revisa el rango de la ruta", "La guía seleccionada cubre aproximadamente " .. tostring(current.minLevel or 1) .. "–" .. tostring(current.maxLevel or 60) .. "; el nivel de referencia es " .. level .. ". Revisa misiones pendientes y requisitos antes de trasladarte.", nil, "El nivel está fuera del rango orientativo.")
     elseif #results == 0 then
@@ -167,9 +129,10 @@ function Adaptation:ApplySuggestion(index)
     if not suggestion or not suggestion.guideID then return false, "Esta sugerencia es informativa." end
     local guide = ns.guides and ns.guides[suggestion.guideID]
     local who, duo = player(), duoContext()
-    local level = who.level
-    if duoReal(duo) and number(duo.partnerLevel) and duo.partnerLevel > 0 then level = math.min(level, duo.partnerLevel) end
-    if not guide or not guideAllowed(guide, who, level) then return false, "La recomendación ya no coincide con el personaje o el dúo." end
+    local level = ns:RecommendationLevel(duo)
+    if not ns:GuideRecommendation(guide, level, who.map, (safe(GetRealZoneText) or ""):lower()) then
+        return false, "La recomendación ya no coincide con el personaje o el dúo."
+    end
     if not ns.char then return false, "El personaje aún no está cargado." end
     ns.char.adaptation = type(ns.char.adaptation) == "table" and ns.char.adaptation or {}
     local saved = ns.char.adaptation

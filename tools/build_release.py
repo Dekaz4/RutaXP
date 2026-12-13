@@ -134,6 +134,8 @@ def main():
                     "test_access_navigation.py", "test_duo.py", "test_duo_enhanced.py", "test_duo_journey.py",
                     "test_requirement_migrations.py", "test_talent_trainer_regressions.py", "test_westfall_migration.py",
                     "test_quest_engine.py", "test_addon.py", "test_local_circuit*.py", "test_circuit_terrain.py",
+                    "test_journey_instructions.py", "test_route_recommendations.py", "test_session_adaptation.py",
+                    "test_destination_travel.py", "test_flight_navigation.py",
                     "test_inventory*.py", "test_market_prices*.py"):
         for source in sorted(test_dir.glob(pattern)):
             release_files[source.relative_to(ROOT).as_posix()] = source.read_bytes()

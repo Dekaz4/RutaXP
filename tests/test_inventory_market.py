@@ -89,6 +89,25 @@ class InventoryMarketTests(unittest.TestCase):
             link=row.link; seconds=seconds-7200; assert(not ns:GetInventoryDisplayQuote(row))
         """)
 
+    def test_stale_reference_yields_to_fresh_quote_and_credit_stays_in_details(self):
+        self.lua.execute("""
+            function ns:GetInventoryForeverMarket() return 'eu','normal','alliance' end
+            function ns:IsInventoryBaseMarketItem() return true end
+            key.itemSuffix=0; row.link='|Hitem:423|h[Material]|h'; link=row.link
+            published={ts=GetServerTime()-30*86400,prices={[423]=188}}
+            RutaXPMarketData={['eu:normal:alliance']=published}
+            assert(ns:GetInventoryCompactPrice(row):find('~1,88',1,true))
+            provider={unitPrice=500,seenAt=GetServerTime()-180,source='fresh',house='Alliance',reference=true}
+            function ns:GetInventoryProviderQuote() return provider end
+            assert(ns:GetInventoryDisplayQuote(row)==provider)
+            assert(ns:GetInventoryCompactPrice(row):find('5 |T',1,true))
+            provider.credit='source attribution'
+            assert(text():find('source attribution',1,true))
+            assert(ns:GetInventoryCompactPrice(row):find('~1,88',1,true))
+            published.ts=GetServerTime()-50
+            assert(ns:GetInventoryDisplayQuote(row).source=='Umbral Market' and calls==0)
+        """)
+
     def test_variant_and_direct_quote_remain_separate_from_other_houses(self):
         self.lua.execute("""
             function ns:GetInventoryForeverMarket() return 'eu','normal','alliance' end

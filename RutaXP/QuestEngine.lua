@@ -80,12 +80,16 @@ end
 
 -- A costly errand can remain in the journal while the solo route moves on.
 -- Re-evaluate on each visit so carried materials and ready deliveries count.
+-- Southshore follows the optional book dropped in Duskwood. Keep both
+-- visits conditional, including for characters with the original 0.7.36 data.
+local soloPrerequisites = { [538] = {337} }
 function ns:IsSoloLevelingDetour(goal)
     local char = self.char
     if not goal or not char or char.optional or (char.duo and char.duo.enabled) then return false end
     if goal.detourOnly and not self:MatchesConditions(goal.detourOnly) then return false end
-    if goal.soloAfter and not self:IsQuestActive(goal.quest or goal.groupVisitFor) then
-        for _, qid in ipairs(goal.soloAfter) do
+    local after = goal.soloAfter or soloPrerequisites[goal.quest]
+    if after and not self:IsQuestActive(goal.quest or goal.groupVisitFor) then
+        for _, qid in ipairs(after) do
             if not self:IsQuestDelivered(qid) then return true end
         end
     end
@@ -96,7 +100,9 @@ function ns:GetLevelingDetourReason(goal, onQuest, complete)
     if not self:IsSoloLevelingDetour(goal) then return end
     local reason = "Desvío de leveo. Activa «Opcionales» si quieres hacerlo."
     if goal.soloWhenOffered and self.IsQuestOnOpenMenu and self:IsQuestOnOpenMenu(goal.quest, goal.npc) then return end
-    if goal.soloAfter and not goal.levelingDetour then return "Puedes retomarla al entregar la misión previa opcional." end
+    if (goal.soloAfter or soloPrerequisites[goal.quest]) and not goal.levelingDetour then
+        return "Puedes retomarla al entregar la misión previa opcional."
+    end
     if goal.detourOffers then
         for _, offer in ipairs(goal.detourOffers) do
             if not self:IsQuestDelivered(offer.quest) and
@@ -1033,6 +1039,21 @@ function ns:GetActiveGoal(step, state)
         if not self:GetGroupDeferralReason(step, step) and not self:GetLevelingDetourReason(step) then return step, 1, "active" end
         return
     end
+    -- On joining a chapter, finish the journal action that selected this
+    -- visit first. Other pickups and real blockers remain pending as authored.
+    local entry = state and state.journalEntry
+    if type(entry) == "table" and entry.step == state.cursor and not state.review and self.char.auto
+        and not (self.char.duo and self.char.duo.enabled) and self:IsQuestActive(entry.quest) then
+        for index, row in ipairs(step.goals) do
+            if (row.quest or row.questID) == entry.quest then
+                local goal, status, reason = self:GetActionableGoal(row, step, state, index)
+                if status == "active" and ((goal.t or goal.action) ~= "turnin"
+                    or read(C_QuestLog and C_QuestLog.IsComplete, entry.quest) == true) then
+                    return goal, index, status, reason
+                end
+            end
+        end
+    end
     for index, row in ipairs(step.goals) do
         local goal, status, reason = self:GetActionableGoal(row, step, state, index)
         if status ~= "done" and status ~= "skip" then
@@ -1150,7 +1171,11 @@ function ns:Sync()
             end
         end
     end
-    basicSync(self)
+    basicSync(self, guide, visit)
+    if state and state.journalEntry and (type(state.journalEntry) ~= "table"
+        or state.journalEntry.step ~= state.cursor or self:IsQuestDelivered(state.journalEntry.quest)) then
+        state.journalEntry = nil
+    end
     if self.UpdateNavigation then self:UpdateNavigation() end
     if self.RefreshMapPoints then self:RefreshMapPoints() end
 end
@@ -1633,8 +1658,9 @@ function ns:GetGuideQuestStats(guide)
         if self:MatchesConditions(step.only) and step.goals then
             for _, goal in ipairs(step.goals) do
                 local q = goal.quest or goal.questID
-                if q and not seen[q] and not goal.optional and self:MatchesConditions(goal.only)
-                    and not self:GetLevelingDetourReason(goal) then
+                if q and not seen[q] and self:MatchesConditions(goal.only)
+                    and (not goal.optional or self:IsQuestActive(q))
+                    and not self:GetLevelingDetourReason(goal) and not self:GetGroupDeferralReason(goal, step, guide) then
                     seen[q] = true
                     total = total + 1
                     if self:IsQuestDelivered(q) then
@@ -1649,47 +1675,85 @@ function ns:GetGuideQuestStats(guide)
     return done, total, active
 end
 
-function ns:GetRecommendedGuide()
-    local level, best, score = UnitLevel("player") or 1, nil, -math.huge
-    local _, race = UnitRace("player")
-    local mapID = read(C_Map and C_Map.GetBestMapForUnit, "player")
-    local zoneText = (read(GetRealZoneText) or ""):lower()
-
-    for _, guide in ipairs(self:GetVisibleGuides("", false)) do
-        local rating = -1000
-        if guide.status == "beta" then
-            local low, high = guide.minLevel or 1, guide.maxLevel or 60
-            local inZone = (mapID and guide.zone == mapID)
-                or (zoneText ~= "" and ((guide.zoneName and guide.zoneName:lower() == zoneText) or guide.title:lower() == zoneText))
-            local doneQuests, totalQuests, activeQuests = self:GetGuideQuestStats(guide)
-            local saved = self.char and self.char.progress and self.char.progress[guide.id]
-            local allDone = (type(saved) == "table" and (tonumber(saved.cursor) or 0) > #guide.steps)
-                or (totalQuests > 0 and doneQuests >= totalQuests)
-
-            rating = level >= low and level <= high and 100 or -math.abs(level - low) * 4
-            if inZone and not allDone then
-                rating = rating + 260
-            end
-            if activeQuests > 0 and not allDone then
-                rating = rating + 140 + activeQuests * 35
-            end
-            if guide.races and matches(guide.races, token(race)) then
-                rating = rating + 35
-            elseif guide.races then
-                -- If the player is physically in another race's starting zone (e.g. Dwarf in Elwynn)
-                -- or has active quests there, allow that zone's guide to win!
-                if inZone or activeQuests > 0 then
-                    rating = rating - 10
-                else
-                    rating = rating - 200
+-- Suggestion previews must never create a progress table, advance a cursor or
+-- run a travel service. Check the first pending quest in its authored order.
+local function availableStart(self, guide, state, level)
+    for si = math.max(1, tonumber(state and state.cursor) or 1), #guide.steps do
+        local step = guide.steps[si]
+        for gi, goal in ipairs(step.goals or {step}) do
+            if goal.quest or goal.questID then
+                local status = self:GetGoalStatus(goal, step, state, gi, guide)
+                if status == "blocked" then return false end
+                if status == "active" then
+                    return (goal.t or goal.action) ~= "accept" or (goal.minLevel or 1) <= level
                 end
             end
-            if level == low then rating = rating + 5 end
-            if allDone then rating = rating - 500 end
         end
-        if rating > score then best, score = guide, rating end
     end
-    return best
+    return false
+end
+
+function ns:RecommendationLevel(duo)
+    local level = read(UnitLevel, "player") or 1
+    duo = duo or (self.Duo and read(self.Duo.GetContext, self.Duo))
+    if duo and duo.enabled and duo.known and duo.online and duo.sameParty
+        and finiteNumber(duo.partnerLevel) and duo.partnerLevel > 0 then
+        level = math.min(level, duo.partnerLevel)
+    end
+    return level
+end
+
+-- One eligibility and scoring rule for first login, /zona and adaptation.
+-- Level and real blockers take precedence over locality and session history.
+function ns:GuideRecommendation(guide, level, mapID, zoneText)
+    if not guide or guide.temporary or guide.recovery
+        or (guide.faction and guide.faction ~= UnitFactionGroup("player"))
+        or not self:MatchesConditions(guide.only)
+        or not self:MatchesConditions({classes=guide.classes, factions=guide.factions}) then return end
+    local low, high = guide.minLevel or 1, guide.maxLevel or 60
+    if level < low or level > high + 3 then return end
+    local state = self.char and self.char.progress and self.char.progress[guide.id]
+    if type(state) ~= "table" then state = nil end
+    if state and (tonumber(state.cursor) or 1) > #guide.steps then return end
+    local localZone = (mapID and guide.zone == mapID) or (zoneText and zoneText ~= ""
+        and ((guide.zoneName and guide.zoneName:lower() == zoneText) or guide.title:lower() == zoneText))
+    local _, race = UnitRace("player")
+    local native = matches(guide.races, token(race))
+    local done, total, active = self:GetGuideQuestStats(guide)
+    if total > 0 and done >= total then return end
+    -- A character who has already started another race's chapter may stay there.
+    if not native and not (localZone and active > 0) then return end
+    if guide.status == "beta" and not availableStart(self, guide, state, level) then
+        -- On first login a live journal action can place the player beyond
+        -- the initial chain. Respect saved and manual cursors everywhere else.
+        local char = self.char
+        if active == 0 or not char or self.guides[char.activeGuide] or not char.auto
+            or (char.duo and char.duo.enabled) or (state and (state.review or state.cursor ~= 1))
+            or not self.WorldQuestFocus or not self.WorldQuestFocus.StartingStep(guide) then return end
+    end
+    local preference = self.Session and read(self.Session.GuidePreference, self.Session, guide.id)
+    local score = -math.max(0, level-high) * 400 + (localZone and 100 or 0)
+        + math.min(active, 4) * 35 + (guide.races and native and 35 or 0)
+        - math.abs(level-low) + (finiteNumber(preference) and math.max(-18, math.min(18, preference)) or 0)
+    return score, active
+end
+
+function ns:RankGuides(level, includePersonal)
+    local mapID = read(C_Map and C_Map.GetBestMapForUnit, "player")
+    local zoneText = (read(GetRealZoneText) or ""):lower()
+    local best, score, active
+    for _, id in ipairs(self.order) do
+        local guide = self.guides[id]
+        if guide and (guide.status == "beta" or includePersonal) then
+            local rating, carried = self:GuideRecommendation(guide, level, mapID, zoneText)
+            if rating and (not score or rating > score) then best, score, active = guide, rating, carried end
+        end
+    end
+    return best, active
+end
+
+function ns:GetRecommendedGuide()
+    return (self:RankGuides(self:RecommendationLevel()))
 end
 
 function ns:DetectZoneGuide(silent)

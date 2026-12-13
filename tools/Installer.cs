@@ -250,7 +250,8 @@ namespace RutaXPInstaller
                 expected.Add(key, match.Groups[1].Value.ToLowerInvariant());
             }
             Dictionary<string, string> result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            using (SHA256 hash = SHA256.Create())
+            // Use Windows' native SHA-256 implementation for large installed suites.
+            using (SHA256 hash = new SHA256Cng())
                 foreach (string file in Files(root))
                     using (FileStream stream = File.OpenRead(file))
                         result.Add(file.Substring(root.Length + 1), BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "").ToLowerInvariant());

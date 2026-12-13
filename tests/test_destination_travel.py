@@ -138,6 +138,39 @@ class DestinationTravelTests(unittest.TestCase):
         h.h.lua.execute("local now=GetTime(); function GetTime() return now+9 end")
         self.assertIsNone(h.route(goal)[1])
 
+    def test_leaving_a_pier_for_a_flight_master_releases_saved_boarding(self):
+        destination = (1439, .373, .402)
+        pier = (1437, .0449, .5666)
+        master = (1437, .0952, .5966)
+        h = Destinations(pier)
+        self.assertEqual(h.route(destination, "chapter")[1].state, "boarding")
+        # A change in distance alone could also be the vessel leaving port.
+        h.locate((1437, .02, .5666))
+        self.assertEqual(h.route(destination, "chapter")[1].state, "boarding")
+        save = primitive_copy(h.ns.char)
+        h = Destinations(master, save=save)
+        pin, view = h.route(destination, "chapter")
+        self.assertEqual(view.state, "approach")
+        self.assertEqual((pin.mapID, round(pin.x, 4), round(pin.y, 4)), pier)
+        self.assertIsNone(h.ns.char.destinationTrips.chapter.board)
+        # The whole walk back to town can occur between two valid samples.
+        h = Destinations(master, save=save)
+        h.s.flying = True
+        self.assertEqual(h.route(destination, "chapter")[1].state, "flying")
+        self.assertIsNone(h.ns.char.destinationTrips.chapter.board)
+        h.s.flying = False
+        self.assertEqual(h.route(destination, "chapter")[1].state, "approach")
+
+    def test_capital_rest_bonus_does_not_cancel_boarding_until_back_at_an_inn(self):
+        destination = (1439, .373, .402)
+        h = Destinations((1453, .2178, .5686))
+        h.h.lua.execute("function IsResting() return true end")
+        self.assertEqual(h.route(destination, "chapter")[1].state, "boarding")
+        h.locate((1453, .1278, .5686))
+        self.assertEqual(h.route(destination, "chapter")[1].state, "boarding")
+        h.locate((1453, .6039, .7527))
+        self.assertEqual(h.route(destination, "chapter")[1].state, "approach")
+
     def test_real_taxi_observation_changes_plan_before_clock_advances(self):
         h=Destinations((1437,.0952,.5966))
         goal=(1453,.663,.6267)
@@ -267,6 +300,40 @@ class DestinationTravelTests(unittest.TestCase):
         self.assertAlmostEqual(point.x, .2674)
         self.assertAlmostEqual(point.y, .5983)
         self.assertEqual(primitive_copy(h.ns.char.progress[guide_id]), before)
+
+    def test_journey_keeps_chapter_directions_current_with_the_compass_hidden(self):
+        guide_id = "forever/alliance/30-40/05-arathi-highlands"
+        save = old_save(guide_id, auto=False)
+        save["progress"][guide_id] = {"cursor": 2, "placed": True}
+        h = Destinations((1431, .784, .451), save=save)
+        h.s.level = 38
+        source = Path(__file__).resolve().parents[1] / "RutaXP" / "GuideOriginal.lua"
+        h.h.lua.execute(source.read_bytes(), "RutaXP", h.ns)
+        h.h.lua.execute("""
+            local names = {[1430]="Paso de la Muerte", [1435]="Pantano de las Penas"}
+            function C_Map.GetMapInfo(id)
+                if names[id] then return {mapID=id, name=names[id]} end
+            end
+        """)
+        h.ns.UpdateNavigation(h.ns)
+        panel = h.ns.OriginalGuidePresentation
+        self.assertIn("Paso de la Muerte", panel.TravelText())
+        h.ns.Command(h.ns, "flecha")
+        self.assertFalse(h.ns.char.arrow)
+        h.h.lua.execute("""
+            ACCESS_NS.Walking = {phase="idle", Resolve=function() error("unexpected terrain request") end}
+        """)
+        h.locate((1430, .3305, .3596))
+        h.h.g.EmitAddonEvent("ZONE_CHANGED_NEW_AREA")
+        h.ns.UpdateNavigation(h.ns)
+        self.assertIn("Pantano de las Penas", panel.TravelText())
+        h.locate((1435, .0584, .6078))
+        h.h.g.EmitAddonEvent("ZONE_CHANGED_NEW_AREA")
+        h.ns.UpdateNavigation(h.ns)
+        self.assertIsNone(panel.TravelText())
+        self.assertIsNone(panel.Waypoint())
+        self.assertFalse(h.ns.navigationFrame.shown)
+        self.assertEqual(h.ns.char.progress[guide_id].cursor, 2)
 
     def test_road_uses_live_origin_map_even_when_reverse_api_prefers_next_zone(self):
         h = Destinations((1431,.445,.8751))

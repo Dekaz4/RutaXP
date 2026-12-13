@@ -94,17 +94,17 @@ function ns:GetInventoryProviderQuote(value, key, house)
     if WOW_PROJECT_ID ~= (WOW_PROJECT_CAMELOT or 18) or not house or house ~= factionForPlayer() then return nil end
     local id, variant, name, base = itemIdentity(value, key)
     if not id then return nil end
-    if not variant then
-        local quote = ledgerQuote(id, house)
-        if quote then return quote end
-    end
+    local ledger = not variant and ledgerQuote(id, house) or nil
     local aux = AuxForeverAPI
-    if not (aux and safeCall(aux.IsReady)) then return nil end
+    if not (aux and safeCall(aux.IsReady)) then return ledger end
     -- auxForever distinguishes random gear through the full link and the loaded base name.
     -- Without a matching stem its price lookup silently addresses the plain item.
     if variant and (not base or not name or #name <= #base or name:sub(1, #base):lower() ~= base:lower()) then return nil end
     local price, age = safeCall(aux.GetLatestPrice, value)
-    if not whole(price, 1) or not whole(age, 0) then return nil end
+    if not whole(price, 1) or not whole(age, 0) then return ledger end
+    -- Day-only ages are not precise enough to displace a quote from the same day.
+    local now = safeCall(GetServerTime or time)
+    if ledger and (not now or now - ledger.seenAt < (age + 1) * 86400) then return ledger end
     return {
         unitPrice = price, source = "auxForever", kind = "estimate", house = house,
         ageDays = age, reference = true, baseOnly = not variant,

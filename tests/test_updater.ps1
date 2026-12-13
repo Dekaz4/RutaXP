@@ -113,6 +113,14 @@ function Test-LauncherMenu { param([string]$Scenario)
     $folders = New-Object 'Collections.Generic.Queue[string]'
     $keys = "1`n"
     switch ($Scenario) {
+        'menu_upgrade' {
+            # A recipe change has no delta. Existing launchers must hand the
+            # complete package to the new helper with the original option 1.
+            $current = New-Addon (Join-Path $freshAddons 'RutaXP') '1.2.35'
+            Complete-FixtureSuite $current $current
+            [IO.File]::Delete((Join-Path $current 'Core.lua'))
+            [RutaXPUpdater.ClientSettings]::Save($settings, 'client', $freshAddons)
+        }
         { $_ -in 'menu_detect', 'menu_moved' } {
             # A previous installation left AddOns behind, but the only executable is in the fresh game.
             if ($Scenario -eq 'menu_moved') { [RutaXPUpdater.ClientSettings]::Save($settings, 'client', $addons) }
@@ -152,8 +160,13 @@ function Test-LauncherMenu { param([string]$Scenario)
         param($launch)
         Assert-True ($launch.Arguments -ceq ('--addons "' + $freshAddons + '"')) 'The installer received the wrong game folder.'
         Assert-True ([IO.File]::ReadAllText($launch.FileName) -ceq 'verified fixture') 'Menu did not use the packaged suite installer.'
-        $installed = [RutaXPInstaller.InstallerCore]::InstallFromDirectory($launch.WorkingDirectory, $freshAddons)
-        Complete-FixtureSuite $installed.Target $launch.WorkingDirectory
+        if ($Scenario -eq 'menu_upgrade') {
+            $updated = New-Addon $current $package.Release.Version 'new'
+            Complete-FixtureSuite $updated $launch.WorkingDirectory
+        } else {
+            $installed = [RutaXPInstaller.InstallerCore]::InstallFromDirectory($launch.WorkingDirectory, $freshAddons)
+            Complete-FixtureSuite $installed.Target $launch.WorkingDirectory
+        }
     }
     $reader = [IO.StringReader]::new($keys)
     $original = [Console]::In
@@ -202,9 +215,10 @@ function Patch-ZipLength { param([byte[]]$Bytes,[uint32]$Length)
 }
 
 try {
-    $source=New-Addon (Join-Path $FixtureRoot 'source') '0.10.0' 'new'
+    $version = if ($Case -eq 'menu_upgrade') { '1.3.0' } else { '0.10.0' }
+    $source=New-Addon (Join-Path $FixtureRoot 'source') $version 'new'
     if ($Case -like 'menu_*') { Put (Join-Path $source 'Instalar_Suite_RutaXP.exe') 'verified fixture'; Seal $source }
-    $package=New-Package $source
+    $package=New-Package $source $version
     $addons=New-Client 'Game';$target=New-Addon (Join-Path $addons 'RutaXP') '0.9.0' 'old'
     Use-Package $package
     switch($Case) {

@@ -21,7 +21,7 @@ class FeaturesHost(AddonHost):
             function UnitRace() return 'Humano','Human' end
             function UnitClass() return 'Guerrero','WARRIOR' end
         """)
-        for name in ("Session.lua", "Adaptation.lua", "FeaturesUI.lua", "Extensions.lua"):
+        for name in ("QuestEngine.lua", "Session.lua", "Adaptation.lua", "FeaturesUI.lua", "Extensions.lua"):
             self.load((ADDON / name).read_text(encoding="utf-8-sig"), "RutaXP", self.ns)
         first = {"title": "Uno"}
         if completed_prefix:

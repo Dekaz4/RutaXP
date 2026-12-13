@@ -78,6 +78,20 @@ function FileHash([string]$file) {
     $stream = [IO.File]::OpenRead($file)
     try { return StreamHash $stream } finally { $stream.Dispose() }
 }
+function BackupHash([string]$path) {
+    Assert-NoLink $path
+    if ([IO.File]::Exists($path)) { return FileHash $path }
+    # Hash the original contents, even when repairing a damaged installation
+    # whose own manifest cannot be trusted. Keep paths relative to prior/N.
+    [string[]]$files = @(AllFiles $path)
+    [Array]::Sort($files, [StringComparer]::Ordinal)
+    $list = [Text.StringBuilder]::new()
+    foreach ($file in $files) {
+        [void]$list.Append((FileHash $file)).Append('  ').Append($file.Substring($path.Length + 1)).Append([char]10)
+    }
+    $stream = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($list.ToString()))
+    try { return StreamHash $stream } finally { $stream.Dispose() }
+}
 function ReadPackage([string]$root) {
     $manifest = ChildPath $root 'manifest.sha256'
     Assert-NoLink $manifest
@@ -307,17 +321,41 @@ function MoveOldTransactions([string]$old,[string]$external) {
         Transfer $item.FullName $next
     }
 }
+function RestoreTarget([string]$dest,[bool]$nativeDelta) {
+    $target = TargetPath $dest $nativeDelta
+    if ($dest -match "^Interface/AddOns/($legacyBackupName)$") {
+        # Restore an archived updater copy to its new discovery location.
+        $target = ChildPath $store $Matches[1]
+        Assert-NoLink $target
+    }
+    return $target
+}
+function Assert-RestoreInputs([string]$tx,$rows,[bool]$nativeDelta,[bool]$resuming = $false) {
+    for ($i = 0; $i -lt $rows.Count; $i++) {
+        $row = $rows[$i]
+        $target = RestoreTarget $row.dest $nativeDelta
+        if (!$row.old) { continue }
+        $original = ChildPath $tx "prior/$i"
+        Assert-NoLink $original
+        # On resumption an original that was already moved is at its destination.
+        # An untouched committed transaction must still have every prior entry.
+        if ($resuming -and !(Test-Path -LiteralPath $original)) { $original = $target }
+        $file = $nativeDelta -or $row.dest -like 'WTF/*'
+        if (($file -and ![IO.File]::Exists($original)) -or (!$file -and ![IO.Directory]::Exists($original))) {
+            throw "Copia de restauracion incompleta. Falta $($row.dest) en $tx."
+        }
+        # Older plans predate oldHash. Their paths and types are still checked.
+        if ($row.PSObject.Properties['oldHash'] -and (BackupHash $original) -ne $row.oldHash) {
+            throw "Copia de restauracion alterada. Revisa $($row.dest) en $tx."
+        }
+    }
+}
 function Rollback([string]$tx,$rows,[bool]$nativeDelta = $false) {
     [IO.File]::WriteAllText((ChildPath $tx 'restoring'),'')
     MakeDirectory (ChildPath $tx 'after')
     for ($i = $rows.Count - 1; $i -ge 0; $i--) {
         $row = $rows[$i]
-        $target = TargetPath $row.dest $nativeDelta
-        if ($row.dest -match "^Interface/AddOns/($legacyBackupName)$") {
-            # Restore an archived updater copy to its new discovery location.
-            $target = ChildPath $store $Matches[1]
-            Assert-NoLink $target
-        }
+        $target = RestoreTarget $row.dest $nativeDelta
         $prior = ChildPath $tx "prior/$i"
         $stage = ChildPath $tx "new/$i"
         if ($nativeDelta -and ([IO.Directory]::Exists($target) -or [IO.Directory]::Exists($prior) -or [IO.Directory]::Exists($stage))) {
@@ -393,7 +431,9 @@ try {
         $savedPlan = ConvertFrom-Json ([IO.File]::ReadAllText($plan))
         $rows = @($savedPlan.rows)
         $nativeDelta = $null -ne $savedPlan.PSObject.Properties['type'] -and $savedPlan.type -eq 'RutaXP-native-delta-v1'
-        if (!(Test-Path -LiteralPath (ChildPath $tx 'committed')) -or (Test-Path -LiteralPath (ChildPath $tx 'restoring'))) {
+        $committed = Test-Path -LiteralPath (ChildPath $tx 'committed')
+        if (!$committed -or (Test-Path -LiteralPath (ChildPath $tx 'restoring'))) {
+            if ($committed) { Assert-RestoreInputs $tx $rows $nativeDelta $true }
             Rollback $tx $rows $nativeDelta
             continue
         }
@@ -404,6 +444,9 @@ try {
     }
     if ($Restore) {
         if (!$active.Count) { Write-Output 'No hay una instalacion de la suite para restaurar.'; return }
+        # Preflight the entire history before moving even the newest installation.
+        foreach ($entry in $active) { Assert-RestoreInputs $entry.root $entry.rows $entry.nativeDelta }
+        CheckClosed
         for ($i = $active.Count - 1; $i -ge 0; $i--) { Rollback $active[$i].root $active[$i].rows $active[$i].nativeDelta }
         Write-Output 'Instalacion anterior restaurada. Las copias de la suite se conservan en RutaXP-Suite-Backups.'
         return
@@ -469,6 +512,9 @@ try {
                 if ([IO.File]::Exists($manifest) -and (FileHash $manifest) -eq $packageHash) { ReadPackage $suite }
             } catch { $null }
             if ($installed -and $packageHash -eq $installed) { Write-Output 'La suite ya esta instalada y verificada.'; return }
+        }
+        foreach ($row in $rows) {
+            if ($row.old) { $row.oldHash = BackupHash (TargetPath $row.dest) }
         }
         CheckClosed
         # Battle.net can install the game before its first launch creates Interface/AddOns.

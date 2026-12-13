@@ -161,6 +161,31 @@ class WorldMapFilterButtonTests(unittest.TestCase):
             world:SelectStitched(true); openMap(1445); assert(inn.on)
         """)
 
+    def test_missing_stitched_zone_is_retried_on_reopen_without_duplicate_services(self):
+        self.lua.execute("""
+            local world = mockStitchedMap()
+            local stitch = ns.GetEmbeddedModule().MapStitch
+            local from, rect = stitch.FromYards, stitch.Rect
+            stitch.FromYards = function() return nil end
+            stitch.Rect = function(id) if id ~= 1426 then return rect(id) end end
+            openMap(1426)
+            local inns = world.sets.rutaxp_service_innkeeper
+            local count = #inns.pins
+            assert(count > 0 and not service("Tabernero Belm"))
+            -- A permanently missing map must not schedule an infinite timer.
+            openMap(1426)
+            assert(#inns.pins == count and #timers == 0)
+            stitch.FromYards, stitch.Rect = from, rect
+            WorldMapFrame:Hide()
+            openMap(1426)
+            assert(service("Tabernero Belm") and #inns.pins > count)
+            local restored = #inns.pins
+            setFilter("Innkeeper",false)
+            setFilter("Innkeeper",true)
+            openMap(1426)
+            assert(#inns.pins == restored and service("Tabernero Belm"))
+        """)
+
     def test_only_my_zone_follows_the_character_even_on_the_continent_map(self):
         self.lua.execute("""
             local continent, stranglethorn, duskwood = 1415, 1434, 1431

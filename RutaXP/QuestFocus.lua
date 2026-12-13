@@ -45,7 +45,11 @@ function focus.Match(id, current, map)
             and (not g.faction or g.faction == "Both" or g.faction == "Neutral" or g.faction == UnitFactionGroup("player"))
             and ns:MatchesConditions(g.only) and ns:MatchesConditions(s.only) and ns:MatchesConditions(goal.only) then
             local rank = (g == current and 100 or 0) + ((goal.map or s.map or g.zone) == map and 50 or 0)
-            if g == current then rank = rank - math.min(40, math.abs(entry.si - ns:GetProgress(g.id).cursor)) end
+            if g == current then
+                local progress = ns.char and ns.char.progress and ns.char.progress[g.id]
+                local cursor = type(progress) == "table" and tonumber(progress.cursor) or 1
+                rank = rank - math.min(40, math.abs(entry.si - cursor))
+            end
             if rank > score then best, score = entry, rank end
         end
     end
@@ -57,20 +61,23 @@ end
 function focus.StartingStep(guide)
     if not (C_QuestLog.GetInfo and C_QuestLog.GetNumQuestLogEntries) then return end
     local map = C_Map.GetBestMapForUnit("player")
-    local best, bestScore
+    local best, bestID, bestScore
+    local state = ns.char and ns.char.progress and ns.char.progress[guide.id]
     for i = 1, C_QuestLog.GetNumQuestLogEntries() do
         local info = C_QuestLog.GetInfo(i)
         if info and not info.isHeader and info.questID then
             local match = focus.Match(info.questID, guide, map)
-            if match and match.guide == guide then
-                local rank = (match.goal.map or match.step.map or guide.zone) == map and 2 or 1
+            if match and match.guide == guide and (not ns.GetGoalStatus or
+                ns:GetGoalStatus(match.goal, match.step, state, match.gi, guide) == "active") then
+                local rank = ((match.goal.map or match.step.map or guide.zone) == map and 2 or 0)
+                    + (ns.RestedQuestState.Ready(info.questID) and 1 or 0)
                 if not best or rank > bestScore or rank == bestScore and match.si < best then
-                    best,bestScore = match.si,rank
+                    best,bestID,bestScore = match.si,info.questID,rank
                 end
             end
         end
     end
-    return best
+    return best, bestID
 end
 
 local function reportable(id)

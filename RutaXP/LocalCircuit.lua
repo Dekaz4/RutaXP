@@ -47,14 +47,42 @@ local function index(guide)
     return byMap
 end
 
-local function place(goal, here)
-    local point = ns:GetGoalWaypoint(goal)
+local function projected(point, here)
     if not point or point.mapID ~= here.map then return end
     local continent, north, west = ns:GetWaypointWorldPosition(point)
     if continent ~= here.continent or not number(north) or not number(west) then return end
     local node = {point=point, north=north, west=west}
     node.distance = distance(here, node)
     return node
+end
+
+local function place(goal, here)
+    return projected(ns:GetGoalWaypoint(goal), here)
+end
+
+-- A remote quest marker cannot be compared to walking distances on this map.
+-- Use the first actual leg as the anchor. Authored travel and explicit party
+-- choices are handled separately by TravelChoice and must keep ownership.
+local function departure(base, here, rows)
+    local routing = ns.TravelRouting
+    if not routing or not routing.EstimateJourney or not ns.ResolveWaypointPoint
+        or (ns.char.duo and ns.char.duo.enabled) or read(InCombatLockdown) then return end
+    local view = ns.GetDestinationTravelView and ns:GetDestinationTravelView()
+    if view and (view.state == "boarding" or view.state == "stopover" or view.state == "crossing") then return end
+    local active
+    for _, ref in ipairs(rows) do
+        if ref.row.t ~= "accept" and ns:IsQuestActive(ref.row.quest) then active = true; break end
+    end
+    if not active then return end
+    local target = ns:GetGoalWaypoint(base)
+    if not target then return end
+    if target.mapID == here.map then return projected(target, here) end
+    local leg = routing.EstimateJourney(target, here.map, nil, "localCircuit")
+    local entry = leg and leg.entry
+    if entry and entry.map == here.map then
+        local anchor = projected(ns:ResolveWaypointPoint(entry), here)
+        if anchor and anchor.distance > 35 then return anchor end
+    end
 end
 
 local function progress(goal, journal)
@@ -271,10 +299,12 @@ function Circuit:Defer(guide, state, stop)
 end
 
 local function plan(guide, state, base, here)
-    local anchor = place(base, here)
+    local rows = index(guide)[here.map] or {}
+    local remote = base.map and base.map ~= here.map
+    local anchor
+    if remote then anchor = departure(base, here, rows) else anchor = place(base, here) end
     if not anchor then return end
     local saved = validBookmark(guide, state)
-    local rows = index(guide)[here.map] or {}
     local nodes, journals, localWork, baseNode, held = {}, {}, {}
     for _, ref in ipairs(rows) do
         local goal = ref.row
@@ -301,7 +331,7 @@ local function plan(guide, state, base, here)
             if node.goal == base then baseNode = node end
             -- A simple nearly-finished objective can predate the current
             -- cursor. Distant future/earlier hand-ins only qualify in town.
-            node.opportunity = confirmed and node.distance <= (goal.t == "turnin" and 60 or 450)
+            node.opportunity = confirmed and node.distance <= (goal.t == "turnin" and (remote and 240 or 60) or 450)
             nodes[#nodes+1] = node
             local phaseChange = saved and saved.quest == node.goal.quest and node.goal.collectThenDeliver
                 and node.goal.t == "turnin"
@@ -345,13 +375,14 @@ local function plan(guide, state, base, here)
             local extra = math.max(0, node.distance + distance(node,anchor) - anchor.distance)
             local budget = goal.t == "collect" and 90 or 140
             local immediate = node.distance <= nearContact
-            if node.distance <= 900 and extra <= budget and (baseHard or node.distance+20 < anchor.distance or immediate) then
+            local range = remote and 300 or 900
+            if node.distance <= range and extra <= budget and (baseHard or node.distance+20 < anchor.distance or immediate) then
                 local value, reason = explain(node, nodes, here.level, baseHard)
-                if value then
+                if value and (not remote or goal.t == "turnin" or value >= 70) then
                     -- Relative preference, not a prediction of loot or XP.
                     local score = value - extra/4 - node.distance/32
                     local incumbent = baseValue and baseValue - anchor.distance/32 or 0
-                    local atBaseContact = anchor.distance <= nearContact and (base.t == "accept" or base.t == "turnin")
+                    local atBaseContact = not remote and anchor.distance <= nearContact and (base.t == "accept" or base.t == "turnin")
                     if not atBaseContact and score > math.max(0,incumbent+8) and (not best or score > bestScore) then
                         best, bestScore, bestReason, bestBudget = node, score, reason, budget
                     end
@@ -390,7 +421,7 @@ function Circuit:Choose(guide, step, state, base, baseIndex, baseStatus)
     local now = read(GetTime)
     local level = read(UnitLevel,"player")
     local map = read(C_Map and C_Map.GetBestMapForUnit, "player")
-    if not number(level) or level < 1 or not number(map) or (base.map and map ~= base.map) then return end
+    if not number(level) or level < 1 or not number(map) then return end
     if cache and now and now >= cache.at and now-cache.at < 1.5 and cache.base == base
         and cache.guide == guide and cache.state == state and cache.step == step and cache.map == map
         and cache.level == level and cache.optional == ns.char.optional and cache.groups == ns.char.includeGroupQuests then
@@ -401,6 +432,9 @@ function Circuit:Choose(guide, step, state, base, baseIndex, baseStatus)
     local here = {continent=continent, north=north, west=west, map=map, level=level, time=now or 0,
         faction=read(UnitFactionGroup, "player")}
     local stop = plan(guide, state, base, here)
+    if ns.Session and ns.Session.ObserveDestination then
+        ns.Session:ObserveDestination((stop and stop.goal or base).quest)
+    end
     cache = {at=now or 0, base=base, guide=guide, state=state, step=step, map=map, level=level,
         optional=ns.char.optional, groups=ns.char.includeGroupQuests, stop=stop}
     return stop

@@ -179,6 +179,21 @@ local function publishedQuote(value, key, faction)
         reference=true, baseReference=baseReference}
 end
 
+local function ageSeconds(q)
+    if q.seenAt then return math.max(0, now() - q.seenAt) end
+    if q.ageDays then return (q.ageDays + 1) * 86400 - 1 end
+    return math.huge
+end
+
+local function preferred(first, other)
+    if not first then return other end
+    if not other then return first end
+    -- An exact match beats a price for the generic item, even if older.
+    if first.baseReference and not other.baseReference then return other end
+    if other.baseReference and not first.baseReference then return first end
+    return ageSeconds(other) < ageSeconds(first) and other or first
+end
+
 function ns:GetInventoryDisplayQuote(value, bag, slot)
     value, bag, slot = arguments(value, bag, slot)
     if bag ~= nil and type(value) == "string" and itemString(slotLink(bag, slot)) ~= itemString(value) then return end
@@ -188,14 +203,18 @@ function ns:GetInventoryDisplayQuote(value, bag, slot)
     if not houseNames[faction] then return end
     local key = bagKey(value, bag, slot)
     local observed = localQuote(faction, key, value, bag, slot)
-    local quote = publishedQuote(value, key, faction)
-    if not quote and self.GetInventoryProviderQuote then
-        quote = self:GetInventoryProviderQuote(value, key, faction)
-    end
+    local published = publishedQuote(value, key, faction)
+    local external = self.GetInventoryProviderQuote and self:GetInventoryProviderQuote(value, key, faction)
+    local quote = preferred(published, external)
     if not quote and not auctionOpen and currentHouse() ~= faction then
         return localQuote(currentHouse(), key, value, bag, slot) or observed
     end
-    if observed and (not quote or not quote.seenAt or observed.seenAt >= quote.seenAt) then return observed end
+    quote = preferred(observed, quote)
+    if quote and quote.credit then
+        -- The attribution is shown only in the full details. Keep an independent
+        -- estimate for the single-coin view, never an unattributed provider price.
+        quote.compactFallback = preferred(observed, published)
+    end
     return quote
 end
 
@@ -209,14 +228,19 @@ function ns:GetInventoryCompactPrice(item)
     local quote = item.quote or self:GetInventoryDisplayQuote(item)
     -- Base-item estimates and prices that require an inline credit belong in
     -- the detailed panel. An observed price for the exact variant still fits.
-    if quote and (quote.baseReference or quote.credit) then quote = self:GetInventoryMarketQuote(item) end
+    if quote and quote.credit then quote = quote.compactFallback or self:GetInventoryMarketQuote(item) end
+    if quote and quote.baseReference then quote = self:GetInventoryMarketQuote(item) end
     local copper = quote and quote.unitPrice
     if type(copper) ~= "number" or not (copper >= 1 and copper < math.huge) then return end
     local unit, icon = 1, "Copper"
     if copper >= 10000 then unit, icon = 10000, "Gold"
     elseif copper >= 100 then unit, icon = 100, "Silver" end
     local amount = ("%.2f"):format(copper / unit):gsub("0+$", ""):gsub("[.,]$", ""):gsub("%.", ",")
-    return amount .. " |TInterface\\MoneyFrame\\UI-" .. icon .. "Icon:12:12|t"
+    local coin = " |TInterface\\MoneyFrame\\UI-" .. icon .. "Icon:12:12"
+    if (quote.seenAt or quote.ageDays) and ageSeconds(quote) >= 48 * 3600 then
+        return "|cff999999~" .. amount .. "|r" .. coin .. ":0:0:16:16:0:16:0:16:150:150:150|t"
+    end
+    return amount .. coin .. "|t"
 end
 
 function ns:GetInventoryMarketAge(seen)

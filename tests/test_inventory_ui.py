@@ -150,6 +150,7 @@ class InventoryUITests(unittest.TestCase):
             leftClick(second); assert(ui.detail.reason:GetText():find(inventory[2].reason,1,true))
             ns.char.inventory.filter="review"; update("BAG_UPDATE")
             assert(ui.filter:GetText()=="Tener" and ui.rows[1].item.slot==1 and ui.rows[2].item.slot==4)
+            assert(ui.rows[2].advice:GetText()=="Tener ?")
             assert(lookups==0)
         """)
 

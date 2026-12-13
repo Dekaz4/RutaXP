@@ -14,15 +14,20 @@ function ns:RestoreFeatures()
         char.originalGuideDisplayRestored = true
     end
     if restoreFeatures then restoreFeatures(self) end
-    placeFromJournal = not self.guides[char.activeGuide]
+    placeFromJournal = char.auto and not (char.duo and char.duo.enabled) and not self.guides[char.activeGuide]
 end
 
 local placeInGuide = ns.PlaceInGuide
 function ns:PlaceInGuide(guide, state)
     if placeFromJournal and ns.WorldQuestFocus then
         placeFromJournal = false
-        local cursor = ns.WorldQuestFocus.StartingStep(guide)
-        if cursor and state.cursor == 1 then state.cursor = cursor end
+        if state.cursor == 1 and not state.review and not guide.temporary and not guide.recovery then
+            local cursor, quest = ns.WorldQuestFocus.StartingStep(guide)
+            if cursor then
+                state.cursor = cursor
+                state.journalEntry = {step=cursor, quest=quest}
+            end
+        end
     end
     return placeInGuide(self, guide, state)
 end

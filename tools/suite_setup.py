@@ -139,7 +139,7 @@ def backup_path(path):
     return path
 
 
-def find_native_sources(client, *, required=LOCAL_COMPOSE_MODULES, versions=None):
+def find_native_sources(client, *, required=LOCAL_COMPOSE_MODULES, versions=None, validate=None):
 
     def headers(toc):
         try:
@@ -149,7 +149,8 @@ def find_native_sources(client, *, required=LOCAL_COMPOSE_MODULES, versions=None
             return {}
 
     def usable_native(name, toc):
-        return toc.is_file() and (versions is None or headers(toc).get("Version") == versions[name])
+        return (toc.is_file() and (versions is None or headers(toc).get("Version") == versions[name])
+                and (validate is None or validate(name, toc.parent)))
 
     addons = client / "Interface/AddOns"
     roots = {}
@@ -198,7 +199,8 @@ def find_native_sources(client, *, required=LOCAL_COMPOSE_MODULES, versions=None
             version_key = "X-RutaXP-Journey-UI" if name == "Journey" else f"X-{name}-Version"
             if versions is not None and meta.get(version_key) != versions[name]:
                 continue
-            if name not in roots and name in embedded and (installed / "Modules" / name).is_dir():
+            if (name not in roots and name in embedded and (installed / "Modules" / name).is_dir()
+                    and (validate is None or validate(name, installed))):
                 roots[name] = installed
     missing = [name for name in required if name not in roots]
     if missing:
@@ -289,7 +291,11 @@ def update_existing(client, report):
             return None
         record = root / release_deltas.CATALOG / (version + ".json")
         return json.loads(record.read_bytes()) if record.is_file() else None
-    old, new = record_for(addon), record_for(root / "RutaXP")
+    try:
+        old = record_for(addon)
+    except ValueError:
+        return None  # An unreadable local TOC requires a complete reconstruction.
+    new = record_for(root / "RutaXP")
     if not old or not new or old["recipe"] != new["recipe"]:
         return None
     if tuple(map(int, old["version"].split("."))) > tuple(map(int, new["version"].split("."))):
@@ -355,8 +361,17 @@ def install_suite(client, cache, report, full):
         result = update_existing(client, report)
         if result is not None:
             return result
+    def usable(name, source):
+        backup_path(source)
+        try:
+            composer.validate_module_source(name, source)
+        except (OSError, ValueError) as exc:
+            report(f"La copia local de {name} no se puede usar. Buscando otra copia… {exc}")
+            return False
+        return True
+
     store = backup_path(backup_store(client))
-    roots = find_native_sources(client, required=(), versions=INSTALL_VERSIONS)
+    roots = find_native_sources(client, required=(), versions=INSTALL_VERSIONS, validate=usable)
     store.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".RutaXP-stage-", dir=store) as work:
         prepared = Path(work) / "RutaXP"

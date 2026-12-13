@@ -292,10 +292,11 @@ local function point(raw, goal, label, key)
     if p then p.goal, p.label, p.source, p.targetKey = goal, label, "flight-navigation", key end
     return p
 end
+local FEATHERMOON = 41 -- Node 31 is Thalanaar, on the Feralas mainland.
 local function groundPossible(landing, zone, sample)
     -- The general zone graph has no distinction between Feathermoon island
     -- and the mainland. Do not invent a walk across that water.
-    if not landing or landing.flightNode == 31 then return false end
+    if not landing or landing.flightNode == FEATHERMOON then return false end
     local hops = R.DistanceTo and R.DistanceTo(landing, zone, sample)
     return hops ~= nil and (hops > 0 or landing.map ~= zone)
 end
@@ -329,7 +330,9 @@ function F:GetView(goal, base)
     if not landing then return end
     local saved = storage()
     if saved.ground and saved.ground.key == ctx.key and saved.ground.destination == landing.flightNode then
-        return groundView(ctx, landing, zone, sample)
+        if landing.flightNode ~= FEATHERMOON then return groundView(ctx, landing, zone, sample) end
+        -- Earlier versions allowed this choice. Do not restore an island walk.
+        saved.ground = nil
     end
     local observed = snapshot(self, ctx, zone, sample)
     local name = ctx.goal.location or "el destino"

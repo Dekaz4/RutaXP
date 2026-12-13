@@ -97,6 +97,67 @@ function source.AddActivities(rows)
     end
 end
 
+-- Source/guide_instructions_evidence.json records the item drops and the
+-- original guide actions. Keep the 0.7.36 data and native click targets intact.
+local mechanics = {
+    [98326] = {
+        hint="Derrota a Frosthowl y recoge 1 «Sack of Fish» de su botín.",
+        detail="Busca a Frosthowl en Dun Morogh, cerca de la marca. Cuando tengas el saco de pescado, sigue la ruta. Se lo entregarás a Gretta Ganter más adelante.",
+    },
+    [94568] = {
+        hint="Habla con Talaanis Shadowsong y sigue el diálogo hasta que el diario marque la conversación.",
+        detail="Después de aceptar la misión, vuelve a hablar con Talaanis Shadowsong. Cuando el diario confirme la conversación, entrégale la misión allí mismo.",
+    },
+    [1440] = {
+        hint="Escolta a Dalinda Malem hasta salir de la fortaleza. Si se aleja, comprueba el rescate en el diario.",
+        detail="Dalinda se aleja al salir de la Fortaleza del Hacha de Trueno. Si no la ves y el rescate sigue pendiente, vuelve a buscarla donde aceptaste la escolta, dentro de la fortaleza. Cuando el diario confirme el rescate, sigue la ruta hasta la entrega en Punta de Nijel.",
+    },
+    [1046] = {
+        hint="Conserva la Vara de transformación de Dartol. Si te falta la calavera, recógela de Ran Sangradientes.",
+        detail="La marca indica dónde buscar a Ran Sangradientes. Recoge su calavera y comprueba que llevas también la Vara de transformación de Dartol, obtenida en la cadena anterior. Lleva ambos objetos a Raene Correlobo.",
+    },
+    [99134] = {
+        hint="En Rémol, usa «Executor's Motivator» en 5 guardias inactivos (Deathguards).",
+        detail="Busca guardias inactivos por Rémol. Selecciona a cada uno y usa el objeto de misión «Executor's Motivator». Comprueba que el contador llegue a 5 antes de volver al Ejecutor Zygand.",
+    },
+    [92640] = {
+        hint="Habla con Valennia, Ayessa y Elaadrin. Busca a Ayessa al oeste del poblado.",
+        detail="Habla con Valennia Stormfist, Ayessa Dawnsinger y Elaadrin Evengale. Ayessa está al oeste del poblado. Cuando el diario registre las tres conversaciones, vuelve con Valennia.",
+    },
+}
+
+local function explainMechanic(row, item)
+    if row.preview or not item.goal then return end
+    local help
+    if row.action == "complete" or row.action == "objective" then
+        help = mechanics[row.questID]
+    elseif row.action == "goto" and item.goal.workForQuest == 1440 then
+        help = mechanics[1440]
+    elseif row.action == "goto" and row.stepKey == "forever/horde/undead/01-tirisfal-glades:22" then
+        help = mechanics[99134]
+    elseif row.stepKey == "forever/alliance/30-40/02-desolace:12" then
+        if row.action == "note" then
+            row.text = "Dalinda se aleja al salir. Si el diario confirma el rescate, sigue la ruta hasta Punta de Nijel."
+            row.details = mechanics[1440].detail
+        elseif row.action == "accept" and row.questID == 1440 then
+            row.details = "Busca a Dalinda Malem dentro de la Fortaleza del Hacha de Trueno para aceptar la escolta. " .. mechanics[1440].detail
+        end
+    end
+    if not help or row.status == "done" or row.status == "skip" then return end
+    row.details = help.detail
+    if not row.isCurrent or row.status == "blocked" then return end
+    -- Replace only the authored hint. Preserve live counters, partner status
+    -- and the unmodified title used to dispatch clicks to the original row.
+    local hint = ns:GetGoalHint(item.goal)
+    local start, finish
+    if hint then start, finish = row.text:find(hint, #row.goalTitle+1, true) end
+    if start then
+        row.text = row.text:sub(1,start-1) .. help.hint .. row.text:sub(finish+1)
+    else
+        row.text = row.text .. "\n" .. help.hint
+    end
+end
+
 function source.Tasks()
     local result, upcomingRows = {}, {}
     local detour = ns.DungeonPlanner and ns.DungeonPlanner:IsDetouring()
@@ -119,6 +180,7 @@ function source.Tasks()
                 goalTitle=frame.goalTitle, goalSub=frame.goalSub, goalIndex=frame.goalIndex, stepKey=ns.lastStepKey},
                 item,item.action)
             row.preview,row.questPlan=frame.preview,frame.questPlan
+            explainMechanic(row, item)
             if frame.icon.GetVertexColor then
                 local r,g,b,a=frame.icon:GetVertexColor()
                 if type(r)=="number" and type(g)=="number" and type(b)=="number" then row.iconColor={r,g,b,a} end

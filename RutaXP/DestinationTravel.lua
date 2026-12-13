@@ -328,6 +328,22 @@ local function startCrossing(self,e,saved,sample)
     return crossingView(self,e,saved,sample)
 end
 
+local function nearFlightMaster(zone,sample)
+    for _,node in pairs(ns.GuideTaxiNodes or {}) do
+        if node.map==zone and nearStop(node,sample,55) then return true end
+    end
+    return false
+end
+
+local function backAtInn(zone,sample)
+    -- Resting alone also matches the water in a capital's harbour.
+    if not (IsResting and IsResting()==true and ns.GetMapServicePoints) then return false end
+    for _,point in ipairs(ns:GetMapServicePoints(zone)) do
+        if point.category=="inn" and nearStop({map=zone,x=point.x*100,y=point.y*100},sample,55) then return true end
+    end
+    return false
+end
+
 -- The map can change well out at sea. The landing, another known inland
 -- crossing/flight master, or the quest location itself is positive evidence
 -- that the player can continue on land after a missed sample or hearthstone.
@@ -339,9 +355,7 @@ local function onArrivalSide(edge,network,sample,destination)
     for _,exit in ipairs(network[edge.target] or {}) do
         if exit.kind=="road" and nearStop(exit.from,sample,60) then return true end
     end
-    for _,node in pairs(ns.GuideTaxiNodes or {}) do
-        if node.map==zone and nearStop(node,sample,55) then return true end
-    end
+    if nearFlightMaster(zone,sample) then return true end
     -- Hearthstoning to an inn can bypass the destination dock entirely.
     return IsResting and IsResting()==true
 end
@@ -363,6 +377,12 @@ function ns:RouteDestination(destination,key,channel)
     local zone = R.Zone()
     local finish = R.KnownZone(destination.mapID) or destination.mapID
     local saved = routeState(self, channel, tostring(key or "")..":"..destination.mapID)
+    if R.OnTaxi() then
+        -- The player may have left a pier and chosen a flight instead.
+        saved.board,saved.origin,saved.road,saved.atRoadExit=nil,nil,nil,nil
+        cached[channel],arrivals[channel]=nil,nil
+        return nil,view("flight","flying","Espera a aterrizar", "Estás en vuelo. Al aterrizar se recalculará el siguiente tramo.")
+    end
     local target = targetNode(finish,destination)
     local sample = zone and R.Sample(zone)
     local start = R.CurrentNode(zone,sample)
@@ -395,16 +415,15 @@ function ns:RouteDestination(destination,key,channel)
             -- Walking back into town or teleporting inland must release a
             -- stale boarding instruction. Near the vessel keep it stable.
             local pier = stopover and held.stop or held.from
-            local inland = zone==pier.map and sample and select(3,sample(pier)) > 1100^2
+            local distance = zone==pier.map and sample and select(3,sample(pier))
+            local inland = distance and distance < math.huge and distance > 65^2 and
+                (distance > 1100^2 or nearFlightMaster(zone,sample) or backAtInn(zone,sample))
             if not inland then
                 return nil,view(held.kind,stopover and "stopover" or "boarding",short,text)
             end
             saved.board,saved.origin=nil,nil
+            cached[channel]=nil
         else saved.board,saved.origin=nil,nil end
-    end
-    if R.OnTaxi() then
-        saved.road,saved.atRoadExit=nil,nil
-        return nil,view("flight","flying","Espera a aterrizar", "Estás en vuelo. Al aterrizar se recalculará el siguiente tramo.")
     end
     if saved.road and zone then
         for _,e in ipairs(fixed and fixed[start] or {}) do

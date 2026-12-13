@@ -93,9 +93,16 @@ def build_python(root):
     return interpreter
 
 
+def check_inputs(root, inputs, snapshot):
+    # A mixed build would make the installed files fail the next update's
+    # integrity check and trigger a full reinstall every time.
+    if current_snapshot(root) != snapshot or fingerprint(root, bundle_inputs(root)) != inputs:
+        raise RuntimeError("Los archivos de RutaXP cambiaron durante la compilación. Vuelve a generar el instalador.")
+
+
 def build(root=ROOT, force=False):
     root = Path(root).resolve()
-    current_snapshot(root)
+    snapshot = current_snapshot(root)
     public = bundle_inputs(root)
     inputs = fingerprint(root, public)
     cache = root / ".backups/suite-setup-build"
@@ -105,6 +112,7 @@ def build(root=ROOT, force=False):
         try:
             previous = json.loads(record.read_text("utf8"))
             if previous == {"source": inputs, "sha256": digest(binary)}:
+                check_inputs(root, inputs, snapshot)
                 return binary
         except (OSError, UnicodeError, ValueError):
             pass
@@ -131,6 +139,7 @@ def build(root=ROOT, force=False):
                        check=True, cwd=root)
         product = new / f"{NAME}.exe"
         checksum = digest(product)
+        check_inputs(root, inputs, snapshot)
         product.replace(binary)
         temp = new / "record.json"
         temp.write_text(json.dumps({"source": inputs, "sha256": checksum}), encoding="utf8")

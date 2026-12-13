@@ -55,6 +55,14 @@ class InventoryTooltipTests(unittest.TestCase):
         self.assertEqual(self.lua.globals().reads, 0)
         self.assertEqual(self.lua.globals().lookups, 0)
 
+    def test_only_uncertain_recommendations_have_a_question_mark(self):
+        self.lua.execute("""
+            ns:AddInventoryCompactLine(GameTooltip, {advice='review',bag=0,slot=3})
+            ns:AddInventoryCompactLine(GameTooltip, {advice='keep',bag=0,slot=3})
+        """)
+        self.assertIn('?', self.lua.globals().GameTooltip.lines[1])
+        self.assertEqual('Tener', self.lua.globals().GameTooltip.lines[2])
+
     def test_empty_slot_and_items_without_valuation(self):
         self.lua.execute("for slot=2,5 do GameTooltip:hook(0,slot) end")
         g = self.lua.globals()

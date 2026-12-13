@@ -188,13 +188,15 @@ class PortableSuiteSetupTests(unittest.TestCase):
             self.assertCountEqual(requested, expected)
             requested.clear()
             (self.addons / "OpenMap").mkdir()
-            (self.addons / "OpenMap/OpenMap.toc").write_text("## Version: v0.8.11\n")
+            (self.addons / "OpenMap/OpenMap.toc").write_text("## Version: v0.8.11\n## Title: OpenMap\nInit.lua\n")
+            (self.addons / "OpenMap/Init.lua").write_text("-- map")
             (self.addons / "Journey").mkdir()
             (self.addons / "Journey/Journey.toc").write_text("## Version: 4.00.12\n")
             tx = suite_setup.backup_store(self.client) / ("2" * 17 + "-" + "b" * 32)
             prior = tx / "prior/0"
             prior.mkdir(parents=True)
-            (prior / "ForeverDungeonJournal.toc").write_text("## Version: 2.1.2\n")
+            (prior / "ForeverDungeonJournal.toc").write_text("## Version: 2.1.2\n## Title: Journal\nInit.lua\n")
+            (prior / "Init.lua").write_text("-- journal")
             (tx / "plan.json").write_text(json.dumps({"rows": [{"dest": "Interface/AddOns/ForeverDungeonJournal"}]}))
             (tx / "committed").touch()
             self.assertTrue(suite_setup.run(self.client, cache, report=report).startswith("installed\n"))
@@ -299,7 +301,7 @@ class PortableSuiteSetupTests(unittest.TestCase):
         self.assertEqual(suite_setup.backup_store(collision),
                          self.work / "RutaXP-Suite-Backups-External/RutaXP-Suite-Backups/_forever_")
 
-    def test_upgrades_personal_install_without_standalone_sources_or_first_pc_backups(self):
+    def installed_suite_sources(self):
         from tools import suite_journey
         installed = self.addons / "RutaXP"
         installed.mkdir()
@@ -333,6 +335,56 @@ class PortableSuiteSetupTests(unittest.TestCase):
         (template / "Leveling.lua").write_text("-- current guide")
         for name in ("NOTICE.md", "LICENSE"):
             (template.parent / name).write_text(name)
+        return installed, template
+
+    def test_repair_uses_valid_embedded_backup_for_damaged_module_without_downloading(self):
+        installed, template = self.installed_suite_sources()
+        tx = suite_setup.backup_store(self.client) / ("2" * 17 + "-" + "b" * 32)
+        shutil.copytree(installed, tx / "prior/0")
+        (tx / "plan.json").write_text(json.dumps({"rows": [{"dest": "Interface/AddOns/RutaXP"}]}))
+        (tx / "committed").touch()
+        (installed / "Modules/OpenMap/Init.lua").write_bytes(b"damaged")
+        (tx / "prior/0/Modules/ForeverDungeonJournal/Init.lua").unlink()
+
+        def verify(client, *, prepared):
+            for name in ("OpenMap", "ForeverDungeonJournal"):
+                self.assertEqual((prepared / "Modules" / name / "Init.lua").read_bytes(), b"-- integrated native source")
+            return "installed"
+
+        with patch.object(suite_setup, "resources", return_value=template.parent), \
+                patch.object(suite_setup.official_sources, "acquire") as acquire, \
+                patch.object(suite_setup, "activate", side_effect=verify):
+            self.assertEqual(suite_setup.install_suite(self.client, self.work, lambda _: None, full=True), "installed")
+            acquire.assert_not_called()
+
+    def test_damaged_embedded_module_alone_is_replaced_from_official_source(self):
+        installed, template = self.installed_suite_sources()
+        (installed / "Modules/OpenMap/Init.lua").write_bytes(b"damaged")
+        original = self.work / "OpenMap"
+        original.mkdir()
+        (original / "OpenMap.toc").write_text("## Version: v0.8.11\n## Title: OpenMap\nInit.lua\n")
+        (original / "Init.lua").write_text("-- official map")
+
+        @contextmanager
+        def acquire(name, cache, report):
+            self.assertEqual(name, "OpenMap")
+            yield original
+
+        def verify(client, *, prepared):
+            self.assertEqual((prepared / "Modules/OpenMap/Init.lua").read_bytes(), b"-- official map")
+            return "installed"
+
+        with patch.object(suite_setup, "resources", return_value=template.parent), \
+                patch.object(suite_setup.official_sources, "acquire", side_effect=acquire) as download, \
+                patch.object(suite_setup, "activate", side_effect=verify):
+            for full in (True, False):
+                with self.subTest(full=full):
+                    self.assertEqual(suite_setup.install_suite(self.client, self.work, lambda _: None, full), "installed")
+                    download.assert_called_once()
+                    download.reset_mock()
+
+    def test_upgrades_personal_install_without_standalone_sources_or_first_pc_backups(self):
+        installed, template = self.installed_suite_sources()
         output = self.work / "suite.zip"
         roots = suite_setup.find_native_sources(self.client)
         self.assertEqual(set(roots), {"OpenMap", "ForeverDungeonJournal", "Journey"})
@@ -358,13 +410,28 @@ class PortableSuiteSetupTests(unittest.TestCase):
             self.assertNotIn("RutaXP/Modules/RXPGuides/unwanted.lua", archive.namelist())
             self.assertNotIn(b"RutaXPRestedDB", archive.read("RutaXP/RutaXP.toc"))
             self.assertIn(b"OpenMapCharDB", archive.read("RutaXP/RutaXP.toc"))
-            self.assertIn(b"CreateVector2D", archive.read("RutaXP/" + arrow))
+            self.assertIn(b"CreateVector2D", archive.read("RutaXP/Modules/Journey/lib/TomCats/Arrows.lua"))
         (installed / "Modules/OpenMap/Init.lua").write_text("changed")
         with self.assertRaisesRegex(ValueError, "ha cambiado"):
             suite_setup.composer.compose(template, roots, output)
         backup = self.addons / (".RutaXP.backup." + "b" * 32)
         installed.rename(backup)
         self.assertEqual(set(suite_setup.find_native_sources(self.client).values()), {backup})
+
+    def test_build_rejects_mixed_catalog_or_changed_sources(self):
+        setup = build_suite_setup
+        snapshot = {"version": "1.3.0", "files": {"QuestEngine.lua": "before"}}
+        with patch.object(setup, "current_snapshot", return_value=snapshot) as current, \
+                patch.object(setup, "bundle_inputs", return_value=[]), \
+                patch.object(setup, "fingerprint", return_value="initial") as fingerprint:
+            setup.check_inputs(self.work, "initial", snapshot)
+            fingerprint.return_value = "changed"
+            with self.assertRaisesRegex(RuntimeError, "cambiaron"):
+                setup.check_inputs(self.work, "initial", snapshot)
+            fingerprint.return_value = "initial"
+            current.return_value = {**snapshot, "files": {"QuestEngine.lua": "after"}}
+            with self.assertRaisesRegex(RuntimeError, "cambiaron"):
+                setup.check_inputs(self.work, "initial", snapshot)
 
     def test_public_data_inputs_only(self):
         allowed = build_suite_setup.bundle_inputs(build_suite_setup.ROOT)

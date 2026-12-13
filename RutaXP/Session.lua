@@ -25,7 +25,8 @@ local function size(t) local n = 0; for _ in pairs(t) do n = n + 1 end; return n
 local function metrics()
     return { activeSeconds=0, afkSeconds=0, pausedSeconds=0, unobservedSeconds=0,
         xp=0, activeXP=0, distanceYards=0, travelSeconds=0, taxiSeconds=0,
-        deaths=0, quests=0, stepsAdvanced=0, samples=0, xpUncertain=0, unobservedXP=0 }
+        deaths=0, quests=0, stepsAdvanced=0, samples=0, xpUncertain=0, unobservedXP=0,
+        instanceSeconds=0, redirects=0 }
 end
 
 local function nonnegative(value) return math.max(0, number(value) or 0) end
@@ -158,6 +159,7 @@ local function newRecord(self)
     self.point, self.wasTaxi, self.loading = nil, safe(UnitOnTaxi, "player") == true, false
     self.xpState, self.dead = nil, safe(UnitIsDeadOrGhost, "player") == true
     self.lastProgressClock = self.store.activeClock
+    self.destination, self.candidate = nil, nil
     stepBucket(self, self.context).visits = 1
 end
 
@@ -246,6 +248,7 @@ function Session:Tick(elapsed, force)
         if self.mode == "activeSeconds" then
             self.store.activeClock = self.store.activeClock + dt
             increase(self, "samples", 1)
+            if safe(IsInInstance) or self.context.review then increase(self, "instanceSeconds", dt) end
             add(stepBucket(self, self.context), "activeSeconds", dt)
         end
         local taxi = safe(UnitOnTaxi, "player") == true
@@ -269,6 +272,7 @@ function Session:Tick(elapsed, force)
             increase(self, "stepsAdvanced", 1)
         end
         self.context = current
+        self.destination, self.candidate = nil, nil
         add(stepBucket(self, current), "visits", 1)
         self.lastProgressClock, self.progressSignature = self.store.activeClock, nil
     end
@@ -336,6 +340,50 @@ function Session:SetPaused(paused)
     return self.store.paused
 end
 
+-- Count a change of quest, not individual steering points or transient samples.
+function Session:ObserveDestination(quest)
+    if not self.current or self.mode ~= "activeSeconds" or self.context.review or not number(quest) then return end
+    local clockNow = self.store.activeClock
+    if self.destination == quest then self.candidate = nil; return end
+    if self.candidate ~= quest then
+        self.candidate, self.candidateAt = quest, clockNow
+    elseif clockNow - self.candidateAt >= 2 then
+        if self.destination and self.destinationAt > self.lastProgressClock then increase(self, "redirects", 1) end
+        self.destination, self.destinationAt, self.candidate = quest, clockNow, nil
+    end
+end
+
+-- Only break ties between viable guides. Read prior samples even on login,
+-- before Initialize archives the previous session. Never move a saved cursor.
+function Session:GuidePreference(id)
+    local store = self.store or (ns.char and ns.char.sessions)
+    local level, cap = number(safe(UnitLevel,"player")), number(safe(UnitXPMax,"player"))
+    if type(store) ~= "table" or not level or not cap or cap <= 0 or not id then return 0 end
+    local duration, xp, trips, deaths, samples, travel, redirects = 0,0,0,0,0,0,0
+    local function consider(record)
+        if type(record) ~= "table" or not number(record.levelStart) or math.abs(record.levelStart-level) > 2 then return end
+        local m = type(record.byGuide) == "table" and record.byGuide[id]
+        if type(m) ~= "table" or nonnegative(m.xpUncertain) > 0 or nonnegative(m.instanceSeconds) > 0 then return end
+        local seconds = nonnegative(m.activeSeconds)
+        if seconds < 30 or not number(m.activeXP) then return end
+        duration, xp = duration + seconds, xp + nonnegative(m.activeXP)
+        samples, trips = samples + nonnegative(m.samples), trips + nonnegative(m.quests)
+        deaths, redirects = deaths + nonnegative(m.deaths), redirects + nonnegative(m.redirects)
+        travel = travel + math.min(seconds, nonnegative(m.travelSeconds) + nonnegative(m.taxiSeconds))
+    end
+    consider(store.current)
+    local history = type(store.history) == "table" and store.history or {}
+    for i = math.max(1,#history-HISTORY_LIMIT+1),#history do consider(history[i]) end
+    if duration < 600 or samples < 60 then return 0 end
+    local hours = duration / 3600
+    local pace = math.min(1, xp / cap / hours)
+    local minutesPerTurnin = (travel / 60) / math.max(trips, 1)
+    local value = 24 * (pace - .35) + math.min(4, trips/hours/2)
+        - math.min(6, minutesPerTurnin) - math.min(8, deaths/hours*1.5)
+        - math.min(3, redirects/hours/4)
+    return math.max(-18, math.min(18, math.floor(value * math.min(1,duration/1800) + .5)))
+end
+
 function Session:GetSummary()
     if not self.initialized then return { available=false, flags={} } end
     local record = self.current or self.store.history[#self.store.history]
@@ -383,7 +431,19 @@ function Session:GetReport()
             local item = guides[i]
             local guide = ns.guides and ns.guides[item.id]
             local title = guide and guide.title or (item.id == "__sin_guia" and "Sin guía seleccionada" or item.id == "__otras_guias" and "Otras guías" or item.id)
-            lines[#lines + 1] = string.format("• %s: %s activa · %d XP · %d entregas", title, duration(item.data.activeSeconds), item.data.xp, item.data.quests)
+            local m = item.data
+            lines[#lines + 1] = string.format("• %s: %s activa · %d XP · %d entregas", title, duration(m.activeSeconds), m.xp, m.quests)
+            if m.activeSeconds > 0 then
+                local trip = m.quests > 0 and string.format("%.1f min de viaje por entrega", (m.travelSeconds+m.taxiSeconds)/60/m.quests)
+                    or "Sin entregas"
+                lines[#lines+1] = string.format("  %.0f XP/h · %s · %d muertes · %d cambios sin avance",
+                    m.activeXP*3600/m.activeSeconds, trip, m.deaths, m.redirects)
+                local preference = self:GuidePreference(item.id)
+                if preference ~= 0 then
+                    lines[#lines+1] = preference > 0 and "  Tu ritmo favorece esta guía entre rutas similares."
+                        or "  Tu ritmo favorece otras rutas si son igual de accesibles."
+                end
+            end
         end
     end
     local quests, steps = {}, {}

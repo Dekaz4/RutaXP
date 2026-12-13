@@ -507,7 +507,7 @@ end
 
 -- Keep terrain steering separate from the semantic target used by the map
 -- and quest engine. Reaching a bend must never finish the real travel goal.
-function ns:GetArrowWaypoint(step, travel)
+function ns:GetArrowWaypoint(step, travel, skipWalking)
     self.sampledCircuitStop = nil
     local body, deathHint
     if self.GetDeathNavigation then body, deathHint = self:GetDeathNavigation() end
@@ -539,7 +539,7 @@ function ns:GetArrowWaypoint(step, travel)
         activityPoint.activityDestination,activityPoint.activityKey = true,planner:RouteKey()
         point = activityPoint
     end
-    if self.Walking then point = self.Walking:Resolve(point) end
+    if self.Walking and not skipWalking then point = self.Walking:Resolve(point) end
     return point
 end
 
@@ -797,7 +797,7 @@ local function updateArrow(self, frame)
     frame.navigationState, frame.navigationReason = nil, nil
     frame.statusText, frame.destinationText = nil, nil
     if self.char.arrow == false then
-        if self.Walking then self.Walking:Clear() end
+        if self.Walking and self.Walking.phase ~= "idle" then self.Walking:Clear() end
         frame.dNorth, frame.dWest = nil, nil
         frame:Hide()
         return
@@ -1070,15 +1070,23 @@ local function trackerMoved(self)
     local now = safe(GetTime)
     if not number(now) then return false end
     local probe = self.trackerPositionSample
-    if probe and now >= probe.at and now - probe.at < 2 then return false end
+    local zone = safe(C_Map and C_Map.GetBestMapForUnit, "player")
+    if not number(zone) then zone = nil end
+    local taxi = self.TravelRouting and self.TravelRouting.OnTaxi and self.TravelRouting.OnTaxi()
+    local row = self.trackerRows and self.trackerRows[1]
+    local goal = row and row.goalIndex
+    local changed = not probe or probe.zone ~= zone or probe.taxi ~= taxi
+        or probe.step ~= self.lastStepKey or probe.goal ~= goal
+    if not changed and now >= probe.at and now - probe.at < 2 then return false end
     local _, north, west, map = playerWorld()
     if not probe then
         probe = {}
         self.trackerPositionSample = probe
     end
     probe.at = now
+    probe.zone, probe.taxi, probe.step, probe.goal = zone, taxi, self.lastStepKey, goal
     if not number(north) or not number(west) then map = nil end
-    if probe.map == map and (not map or (north-probe.north)^2 + (west-probe.west)^2 < 8^2) then return false end
+    if not changed and probe.map == map and (not map or (north-probe.north)^2 + (west-probe.west)^2 < 8^2) then return false end
     probe.map, probe.north, probe.west = map, north, west
     return true
 end
@@ -1092,13 +1100,17 @@ function ns:UpdateNavigation()
         -- Terrain/position updates can change a local stop between journal events.
         local sampled, shown = self.sampledCircuitStop, self.displayedCircuitStop
         if self.char.arrow == false then
-            if not (self.LocalCircuit and self.GetLocalCircuitStop and self.char.auto and self.window
-                and (self.char.tracker or self.window:IsShown())) then
+            if not (self.window and (self.char.tracker or self.window:IsShown())) then
                 self.trackerPositionSample = nil
                 return
             end
             if not trackerMoved(self) then return end
-            sampled = self:GetLocalCircuitStop()
+            -- Journey still needs the chapter's current transport instructions
+            -- when the player hides the compass. Skip the terrain search.
+            local _, step = self:GetCurrent()
+            local travel = self.GetGuideTravel and self:GetGuideTravel()
+            self:GetArrowWaypoint(step, travel or false, true)
+            sampled = self.sampledCircuitStop
         else
             self.trackerPositionSample = nil
         end

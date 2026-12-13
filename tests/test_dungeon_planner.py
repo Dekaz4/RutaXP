@@ -155,6 +155,63 @@ class DungeonPlannerTests(unittest.TestCase):
         self.login()
         self.run_lua('assert(not ns.DungeonPlanner:IsDetouring() and #ns.DungeonPlanner:Rows()==0)')
 
+    def test_outdoor_referral_cannot_close_a_wing_or_hide_new_indoor_work(self):
+        self.login()
+        self.run_lua("""
+            local key="Scarlet Monastery: Library"
+            w.level=38; w.map=303; w.instance=key
+            w.active[6141]=true; w.ready[6141]=true
+            fire("PLAYER_ENTERING_WORLD")
+            local p=ns.DungeonPlanner; p:Rows()
+            local trips=ns.char.dungeonTrips
+            assert(not trips.runs[key])
+            w.map=1420; w.instance=nil; fire("PLAYER_ENTERING_WORLD"); p:Rows()
+            assert(not trips.finished[key])
+            w.done[6141]=true; w.active[6141]=nil; w.ready[6141]=nil
+            w.done[261]=true; w.done[1052]=true; w.active[1053]=true
+            trips.finished[key]=true -- older saves may have counted the referral
+            update()
+            assert(p:StartPreparation(key) and p:IsDetouring())
+            assert(contains("En el nombre de la Luz"))
+        """)
+
+    def test_outdoor_quest_without_referral_flag_does_not_validate_a_legacy_run(self):
+        self.login()
+        self.run_lua("""
+            local key="Scarlet Monastery: Library"
+            w.level=38; w.faction="Horde"; w.race="Orc"; w.raceID=2
+            w.map=303; w.instance=key; w.active[1394]=true
+            fire("PLAYER_ENTERING_WORLD"); local p=ns.DungeonPlanner; p:Rows()
+            local trips=ns.char.dungeonTrips
+            assert(not trips.runs[key])
+            w.instance=nil; w.map=1420; w.ready[1394]=true
+            trips.runs[key]={[1394]=true}
+            fire("PLAYER_ENTERING_WORLD"); p:Rows()
+            assert(not trips.finished[key])
+            trips.finished[key]=true
+            for _,opt in ipairs(p:CatalogOptions()) do
+                if opt.key==key then assert(not opt.finished); return end
+            end
+            error("Missing wing")
+        """)
+
+    def test_abandonment_does_not_count_as_completion_or_block_finished_tasks(self):
+        for done in (False, True):
+            with self.subTest(done=done):
+                self.setUp()
+                self.login()
+                self.run_lua("""
+                    local key="The Deadmines"
+                    local complete=...
+                    w.level=23; w.instance=key; w.active[168]=true; w.active[167]=complete
+                    fire("PLAYER_ENTERING_WORLD"); ns.DungeonPlanner:Rows()
+                    w.active[168]=nil; fire("QUEST_REMOVED",168)
+                    w.ready[167]=complete; w.instance=nil; w.map=1436
+                    fire("PLAYER_ENTERING_WORLD"); ns.DungeonPlanner:Rows()
+                    assert((not not ns.char.dungeonTrips.finished[key])==complete)
+                    assert(not w.done[168])
+                """, done)
+
     def test_masked_quests_and_unmet_all_or_alternatives(self):
         self.run_lua("""
             q={}

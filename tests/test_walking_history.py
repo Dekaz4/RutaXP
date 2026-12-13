@@ -162,6 +162,41 @@ class WalkingMotionHistoryTests(unittest.TestCase):
         self.assertEqual(h.s.finds, 2)
         self.assertEqual(h.s.jobs[2].to.x, 250)
 
+    def test_reversed_live_target_never_uses_the_old_direction_after_refresh_failure(self):
+        h = WalkingHistoryHost()
+        h.s.x = 500
+        old, new = h.point(920, dynamic=True), h.point(80, dynamic=True)
+        h.w.Resolve(h.w, old)
+        h.answer()
+        self.assertTrue(h.w.Resolve(h.w, old).walking)
+        for t in (1, 3, 4, 80):
+            h.s.now = t
+            if t == 4:
+                h.answer(2, failure=True)
+            point = h.w.Resolve(h.w, new)
+            self.assertTrue(point.navigationBearing)
+            self.assertIsNone(point.walkingWorld)
+            self.assertEqual(point.x, new.x)
+        self.assertEqual(h.w.failure, "unreachable")
+        self.assertEqual(h.s.finds, 2)
+
+    def test_reversed_live_target_during_a_refresh_uses_the_new_bearing_until_ready(self):
+        h = WalkingHistoryHost()
+        h.s.x = 500
+        old, new = h.point(920, dynamic=True), h.point(80, dynamic=True)
+        h.w.Resolve(h.w, old)
+        h.answer()
+        h.s.now = 3
+        point = h.w.Resolve(h.w, new)
+        self.assertTrue(h.w.pending)
+        self.assertTrue(point.navigationBearing)
+        self.assertIsNone(point.walkingWorld)
+        h.answer(2)
+        point = h.w.Resolve(h.w, new)
+        self.assertTrue(point.walking)
+        self.assertLess(point.walkingWorld.north, h.s.x)
+        self.assertEqual(h.s.finds, 2)
+
     def test_dynamic_endpoint_updates_keep_pending_job_and_failed_refresh_does_not_fake_arrival(self):
         h = WalkingHistoryHost()
         h.w.Resolve(h.w, h.point(100, dynamic=True))

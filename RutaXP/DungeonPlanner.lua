@@ -317,11 +317,53 @@ local function inLevelRange(ctx, dungeon)
     return ctx.level >= (dungeon.minLevel or 1) and ctx.level <= (dungeon.maxLevel or 60)
 end
 
+local function interiorQuest(q)
+    if not q or q.breadcrumbFor then return false end
+    if q.workInside or (q.pickup and q.pickup.inside) or (q.turnin and q.turnin.inside) then return true end
+    for _, target in ipairs(q.workObjectives or {}) do
+        if target.inside then return true end
+    end
+    return false
+end
+
+local function countsForRun(q)
+    if not q or q.breadcrumbFor then return false end
+    if interiorQuest(q) then return true end
+    -- Older catalogues omit inside flags. Keep their live, unfinished
+    -- objectives, but never infer a visit from a documented outdoor errand.
+    return not q.work and not q.workObjectives and (not q.pickup or q.pickup.inside == nil)
+        and (not q.turnin or q.turnin.inside == nil)
+end
+
 local function runComplete(ctx, run)
-    if not run or not next(run) then return false end
+    if not run then return false end
+    local completed = false
     for id in pairs(run) do
-        local s = status(ctx,id)
-        if s ~= "ready" and s ~= "done" then return false end
+        local q = data.quests[id]
+        if countsForRun(q) then
+            local s = status(ctx,id)
+            if s == "active" then return false end
+            -- An abandoned objective neither blocks nor proves completion.
+            if s == "ready" or s == "done" then completed = true end
+        end
+    end
+    return completed
+end
+
+local function finishedVisit(ctx, dungeon, finished, run)
+    if not finished then return false end
+    -- Older saves sometimes contain only outdoor referrals. Preserve
+    -- explicit completions without a run, including the Maraudon story.
+    if run and next(run) then
+        local evidence = false
+        for id in pairs(run) do
+            if countsForRun(data.quests[id]) then evidence = true; break end
+        end
+        if not evidence then return false end
+    end
+    -- A new interior quest can reopen preparation, even on an older save.
+    for _, id in ipairs(dungeon.quests) do
+        if interiorQuest(data.quests[id]) and status(ctx,id) == "active" then return false end
     end
     return true
 end
@@ -332,7 +374,10 @@ local function observeRun(trips, key, ctx, inside)
     if not dungeon then return end
     for _, id in ipairs(dungeon.quests) do
         local s = status(ctx,id)
-        if inside and (s == "active" or s == "ready") then
+        local q = data.quests[id]
+        -- Outdoor referrals and unrelated deliveries already ready on entry
+        -- cannot establish that the party did anything in this wing.
+        if inside and countsForRun(q) and (s == "active" or s == "ready" and interiorQuest(q)) then
             if not run then run = {}; trips.runs[key] = run end
             run[id] = true
         end
@@ -392,7 +437,8 @@ local function rebuild(activeGuide)
         local nearby = d.entrance and (d.entrance.map or d.entrance.mapID) == ctx.map
         local requested = key == trips.selected or key == here or key == repeatKey
         if requested or (not trips.deferred[key] and inLevelRange(ctx,d)) then
-            local plan = planDungeon(ctx,d,key == here,trips.finished[key] and key ~= repeatKey,key == trips.selected)
+            local finished = finishedVisit(ctx, d, trips.finished[key], trips.runs[key])
+            local plan = planDungeon(ctx,d,key == here,finished and key ~= repeatKey,key == trips.selected)
             if actionable(plan) and (requested or nearby or plan.localCount > 0 or plan.held > 0) then
                 local rank = (key == here and 10000 or key == repeatKey and 8000 or key == trips.selected and 5000 or 0)
                     + plan.held*20 + math.min(10,plan.localCount)*2 + (nearby and 8 or 0)
@@ -607,7 +653,8 @@ local emptyTrips = {finished={},deferred={},runs={}}
 
 local function preparationPlan(key, dungeon, ctx, here, trips, manual)
     local inside = here == key
-    local finished = trips.finished[key] or (not inside and runComplete(ctx,trips.runs[key]))
+    local run = trips.runs[key]
+    local finished = finishedVisit(ctx,dungeon,trips.finished[key] or (not inside and runComplete(ctx,run)),run)
     if not (manual or inside or finished or trips.selected == key or trips.deferred[key] or inLevelRange(ctx,dungeon)) then return end
     local resumeStory = trips.deferred[key] and storyFollowup(ctx,dungeon)
     return planDungeon(ctx,dungeon,inside,finished,manual or trips.selected == key or resumeStory), not not finished
