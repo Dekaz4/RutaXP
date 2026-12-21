@@ -1,4 +1,10 @@
-# RutaXP para WoW Forever
+# RutaXP · Guías de leveo y navegación para WoW Forever
+
+RutaXP es un addon en español para WoW Forever que reúne guías de misiones y leveo, navegación, talentos y modo dúo. Incluye un instalador y actualizador para Windows; los créditos y las licencias de los componentes integrados están en [NOTICE.md](NOTICE.md).
+
+[Descargar RutaXP para Windows](https://github.com/Dekaz4/RutaXP/releases/latest) · [Instalar y actualizar](#actualizar) · [Créditos y licencias](NOTICE.md)
+
+*English: A Spanish-language quest and leveling guide addon for WoW Forever, with navigation, talent tools, duo mode, and a Windows installer and updater.*
 
 RutaXP 1.3.0 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
 
