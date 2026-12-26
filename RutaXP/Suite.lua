@@ -21,6 +21,7 @@ local entries = {
     {key="talentos", label="Guía de talentos", icon="Ability_Marksmanship"},
     {key="inventario", label="Organizador de inventario", icon="INV_Misc_Bag_08"},
     {key="dano", label="Daño periódico", icon="Ability_Rogue_Rupture"},
+    {key="agro", label="Agro del objetivo", icon="Ability_Physical_Taunt"},
 }
 
 local function open(entry)
@@ -32,6 +33,8 @@ local function open(entry)
         ns.Talents.TogglePanel(true)
     elseif entry.key == "inventario" then
         ns.InventoryUI:Toggle()
+    elseif entry.key == "agro" then
+        ns.Threat:Toggle()
     elseif entry.key == "dano" then
         if not (SlashCmdList and SlashCmdList.DOESITDIE) then
             ns:Print("El panel de daño periódico aún no está disponible.")

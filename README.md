@@ -6,7 +6,13 @@ RutaXP es un addon en español para WoW Forever que reúne guías de misiones y 
 
 *English: A Spanish-language quest and leveling guide addon for WoW Forever, with navigation, talent tools, duo mode, and a Windows installer and updater.*
 
-RutaXP 1.3.0 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
+RutaXP 1.3.1 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
+
+## Agro del objetivo en la versión 1.3.1
+
+El porcentaje de agro aparece en la parte inferior del retrato del enemigo seleccionado. Verde indica que tienes margen. A partir del 85 % cambia a amarillo. Cuando tienes el agro, se muestra un 100 % rojo. Si el juego oculta los datos de amenaza, el número desaparece.
+
+Escribe `/rutaxp agro` para cambiar la posición, ajustar el aviso entre el 70 % y el 95 %, mostrarlo solo cuando haya riesgo o desactivarlo. Cada personaje conserva sus preferencias.
 
 ## Novedades de la versión 1.3.0
 
@@ -22,7 +28,7 @@ Con WoW cerrado, abre **Instalador_RutaXP.exe** y pulsa **1**. Los instaladores 
 
 En un PC nuevo, instala WoW Forever en Battle.net, cierra el juego y pulsa **1** en RutaXP. El instalador busca el juego. Si te pide la ubicación, selecciona la carpeta `_forever_` y la instalación continuará en esa misma ventana. La carpeta queda guardada para la próxima actualización. La opción **4** sirve para cambiar de cliente.
 
-La opción 1 comprueba la versión y aplica los cambios incrementales cuando están disponibles. El paso a 1.3.0 recompone la suite una vez. Desde el instalador 1.2.26 también comprueba los precios de mercado aunque la suite ya esté al día. La opción 2 verifica y repara la instalación completa.
+La opción 1 comprueba la versión y aplica los cambios incrementales cuando están disponibles. Desde la 1.3.0 puedes actualizar a la 1.3.1 con un parche. Desde el instalador 1.2.26 también comprueba los precios de mercado aunque la suite ya esté al día. La opción 2 verifica y repara la instalación completa.
 
 El botón 1 actualiza el addon y descarga el constructor cuando es necesario. El archivo del instalador que tienes en el PC conserva su versión. Las mejoras de verificación del lanzador y recuperación antes de conectar a GitHub están en [Instalador_RutaXP.exe de la última publicación](https://github.com/Dekaz4/RutaXP/releases/latest/download/Instalador_RutaXP.exe).
 
@@ -52,6 +58,7 @@ Con el avance automático activado, RutaXP aprovecha objetivos del diario que qu
 | Ver los talentos y habilidades de tu clase | **N** o `/rutaxp talentos` |
 | Organizar las bolsas y consultar precios de subasta | `/rutaxp inventario` o `/rxbolsas` |
 | Configurar el aviso de daño periódico | `/rutaxp` → **Daño periódico** o `/did` |
+| Configurar el porcentaje de agro | `/rutaxp` → **Agro del objetivo** o `/rutaxp agro` |
 | Probar la calavera durante cinco segundos | Selecciona un objetivo y escribe `/did skull` |
 
 **Daño periódico.** Con **Does It Die** integrado, la franja de la barra de salud muestra el daño pendiente de tus efectos. Si aparece una calavera en el retrato, se estima que ese daño bastará para matar al objetivo. El cálculo se ajusta al observar los pulsos de daño y puede cambiar si el enemigo se cura o el efecto termina antes de tiempo. En el cliente español, los venenos pasivos no cuentan para la calavera. Si ya tienes DoesItDie activo por separado, RutaXP utiliza esa copia con sus propios ajustes.
@@ -88,7 +95,7 @@ Desde la raíz del proyecto y con Python 3.10 o posterior, indica la carpeta de 
 
 ```powershell
 python tools/build_personal_suite.py --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
-python tools/verify_personal_suite.py dist/RutaXP-1.3.0-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
+python tools/verify_personal_suite.py dist/RutaXP-1.3.1-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
 ```
 
 Los créditos y las licencias se encuentran en [NOTICE.md](NOTICE.md) y en `RutaXP/Licenses`.

@@ -140,11 +140,12 @@ def check_native_assets(tree, roots):
     return counts
 
 
-def check_launcher(suite, has_inventory, has_dots):
+def check_launcher(suite, has_inventory, has_dots, has_threat):
     lua = LuaRuntime()
     ns = lua.table()
     lua.globals().hasInventory = has_inventory
     lua.globals().hasDots = has_dots
+    lua.globals().hasThreat = has_threat
     lua.execute("""
         labels, buttons, actions = {}, {}, {}
         local function noop() end
@@ -179,14 +180,20 @@ def check_launcher(suite, has_inventory, has_dots):
         ROOT.OpenGuideLibrary = function() actions.guias=true end
         ROOT.Talents = {TogglePanel=function() actions.talentos=true end}
         ROOT.InventoryUI = {Toggle=function() actions.inventario=true end}
+        ROOT.Threat = {Toggle=function() actions.agro=true end}
         ROOT:HandleSuiteCommand('')
-        assert(#buttons == 4 + (hasInventory and 1 or 0) + (hasDots and 1 or 0))
+        assert(#buttons == 4 + (hasInventory and 1 or 0) + (hasDots and 1 or 0) + (hasThreat and 1 or 0))
         for _, button in ipairs(buttons) do
             assert(type(button.label)=='string' and not labels[button.label])
             labels[button.label]=true
             button:OnClick()
         end
         assert(actions.mapa and actions.mazmorras and actions.guias and actions.talentos)
+        if hasThreat then
+            assert(actions.agro and labels["Agro del objetivo"])
+            actions.agro = nil
+            assert(ROOT:HandleSuiteCommand('agro') and actions.agro)
+        end
         if hasDots then
             assert(actions.dots and labels["Daño periódico"])
             actions.dots = nil
@@ -300,7 +307,10 @@ def verify(archive_path, addons=None):
             textures.update(f"Dash{axis}{size}" for axis in "HV" for size in (1, 2, 4, 8, 16))
             if not {f"media/doesitdie/{name.lower()}.tga" for name in textures} <= tree.names.keys():
                 raise ValueError("Missing Does It Die texture in the personal suite")
-        check_launcher(tree.read("Suite.lua"), has_inventory, has_dots)
+        has_threat = version >= (1, 3, 1)
+        if has_threat and "Threat.lua" not in scripts:
+            raise ValueError("Missing threat module in the personal suite")
+        check_launcher(tree.read("Suite.lua"), has_inventory, has_dots, has_threat)
         report = {"compiled_lua":len(scripts), "xml":len(graph)-len(scripts), "literal_assets":len(assets),
                   "bindings":check_bindings(tree), "registrations":registrations}
         journey_paths = {n for n in tree.names.values() if n.startswith(suite_journey.PREFIX)}

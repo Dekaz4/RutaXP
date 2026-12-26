@@ -15,7 +15,7 @@ class PersonalSuiteVerificationTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.bundle = Path(tmp.name) / "suite.zip"
         entrypoints = ["Modules/OpenMap/Init.lua", "Modules/ForeverDungeonJournal/Core/Journal.lua",
-                       "Core.lua", "Leveling.lua", "QuestEngine.lua", "GuideOriginal.lua",
+                       "Core.lua", "Leveling.lua", "QuestEngine.lua", "GuideOriginal.lua", "Threat.lua",
                        "InventoryEquipment.lua", "InventoryCraftingMaterials.lua", "InventorySupplies.lua", "InventoryRules.lua",
                        "InventoryProviders.lua", "InventoryMarket.lua", "InventoryScan.lua", "InventorySort.lua", "InventoryUI.lua",
                        "InventoryTooltip.lua", "DoesItDie/DoesItDie.xml"]
@@ -25,6 +25,7 @@ class PersonalSuiteVerificationTests(unittest.TestCase):
                 if path.is_file():
                     self.files[f"{directory}/{path.name}"] = path.read_bytes()
         self.files["Suite.lua"] = (ROOT / "RutaXP/Suite.lua").read_text(encoding="utf-8-sig")
+        self.files["Threat.lua"] = (ROOT / "RutaXP/Threat.lua").read_text(encoding="utf-8-sig")
         self.files["Leveling.lua"] = (ROOT / "RutaXP/Leveling.lua").read_text(encoding="utf8")
         self.version_line = next(line for line in (ROOT / "RutaXP/RutaXP.toc").read_text(encoding="utf-8-sig").splitlines()
                                  if line.startswith("## Version:"))
@@ -46,9 +47,14 @@ class PersonalSuiteVerificationTests(unittest.TestCase):
 
     def test_uses_packaged_launcher_and_native_registrations(self):
         result = self.check()
-        self.assertEqual(result["compiled_lua"], 36)
+        self.assertEqual(result["compiled_lua"], 37)
         self.assertEqual(set(result["registrations"]), {"Alliance", "Horde"})
         self.assertEqual(sum(result["registrations"].values()), 57)
+
+    def test_rejects_unloaded_threat_module(self):
+        self.files["RutaXP.toc"] = self.files["RutaXP.toc"].replace("\nThreat.lua", "")
+        with self.assertRaisesRegex(ValueError, "Missing threat module"):
+            self.check()
 
     def test_rejects_unloaded_damage_module_or_missing_texture(self):
         stripe = self.files.pop("Media/DoesItDie/Stripes.tga")
