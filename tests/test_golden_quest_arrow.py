@@ -1,4 +1,4 @@
-"""The gold mission pointer uses its actual pixels and faces the same way in both HUDs."""
+"""Compass art, character preferences and bearings in both HUDs."""
 import hashlib
 import math
 from pathlib import Path
@@ -18,6 +18,9 @@ from tools import suite_journey
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = r"Interface\AddOns\RutaXP\Media\Nav\quest-direction.tga"
+NAV = ROOT / "RutaXP/Media/Nav"
+ORIGINALS = ("direction", "gold", "forge", "leaf", "crystal", "bone", "alliance")
+STYLE_COUNT = len(ORIGINALS) + 28
 
 
 def load_style_picker(load, ns):
@@ -58,22 +61,42 @@ class ArrowPickerTests(unittest.TestCase):
         frame.scripts.OnMouseUp(frame, "LeftButton")
         self.assertFalse(styles.panel.shown)
 
-    def test_all_seven_previews_apply_to_the_living_hud_and_persist_per_character(self):
+    def test_hover_names_the_preview_without_switching_the_compass(self):
+        styles = self.styles
+        styles.Toggle(styles)
+        panel = styles.panel
+        self.assertEqual(panel.styleName.text, "Misión")
+        frost = panel.styles[STYLE_COUNT]
+        frost.scripts.OnEnter(frost)
+        self.assertEqual(panel.styleName.text, "Escarcha")
+        self.assertEqual(styles.GetTexture(styles), ART)
+        frost.scripts.OnLeave(frost)
+        self.assertEqual(panel.styleName.text, "Misión")
+        self.h.globals.Click(frost)
+        frost.scripts.OnLeave(frost)
+        self.assertEqual(panel.styleName.text, "Escarcha")
+
+    def test_all_previews_apply_to_the_living_hud_and_persist_per_character(self):
         h, frame, styles = self.h, self.frame, self.styles
         styles.Toggle(styles)
         panel = styles.panel
-        self.assertEqual(len(panel.styles), 7)
+        self.assertEqual(len(panel.styles), STYLE_COUNT)
+        for index, key in enumerate(ORIGINALS, 1):
+            self.assertEqual(panel.styles[index].icon.texture, ART.replace("direction", key))
         paths = set()
-        for index, button in panel.styles.items():
-            h.globals.Click(button)
-            art = styles.GetTexture(styles)
-            paths.add(art)
-            self.assertEqual(frame.body.texture, art)
-            self.assertEqual(button.icon.texture, art)
-            asset = ROOT / "RutaXP" / "Media" / "Nav" / art.rsplit("\\", 1)[1]
-            self.assertTrue(asset.is_file(), asset)
-            self.assertEqual([i for i, b in panel.styles.items() if b.check.shown], [index])
-        self.assertEqual(len(paths), 7)
+        for index in range(1, STYLE_COUNT + 1):
+            with self.subTest(index=index):
+                button = panel.styles[index]
+                self.assertTrue(button.IsShown(button))
+                h.globals.Click(button)
+                art = styles.GetTexture(styles)
+                self.assertEqual(art, ART.replace("direction", h.ns.char.arrowAppearance.style))
+                self.assertEqual(frame.body.texture, art)
+                self.assertEqual(button.icon.texture, art)
+                paths.add(art.rsplit("\\", 1)[1])
+                self.assertEqual([i for i, b in panel.styles.items() if b.check.shown], [index])
+        self.assertEqual(len(paths), STYLE_COUNT)
+        self.assertEqual(paths, {asset.name for asset in NAV.glob("quest-*.tga")})
 
         for button, scale in ((panel.larger, 2.0), (panel.smaller, 0.6)):
             for _ in range(20):
@@ -102,14 +125,43 @@ class ArrowPickerTests(unittest.TestCase):
         self.assertEqual(restored.GetTexture(restored), frame.body.texture)
         self.assertAlmostEqual(restored.GetScale(restored), 0.7)
         self.assertFalse(restored.ShowsText(restored))
+        restored.Toggle(restored)
+        self.assertEqual([i for i, b in restored.panel.styles.items() if b.check.shown], [STYLE_COUNT])
 
 
 class ArrowAssetTests(unittest.TestCase):
-    def test_quest_icon_is_a_square_truecolor_tga_with_alpha(self):
-        data = (ROOT / "RutaXP/Media/Nav/quest-direction.tga").read_bytes()
-        self.assertIn(data[2], (2, 10))
-        self.assertEqual(struct.unpack_from("<HHB", data, 12), (128, 128, 32))
-        self.assertEqual(data[17] & 15, 8)
+    def test_all_styles_are_distinct_square_truecolor_tgas_with_alpha(self):
+        fingerprints = set()
+        for path in NAV.glob("quest-*.tga"):
+            with self.subTest(asset=path.name):
+                data = path.read_bytes()
+                self.assertIn(data[2], (2, 10))
+                self.assertEqual(struct.unpack_from("<HHB", data, 12), (128, 128, 32))
+                self.assertEqual(data[17] & 15, 8)
+                if Image:
+                    with Image.open(path) as asset:
+                        data = asset.convert("RGBA").tobytes()
+                digest = hashlib.sha256(data).digest()
+                self.assertNotIn(digest, fingerprints)
+                fingerprints.add(digest)
+        self.assertEqual(len(fingerprints), STYLE_COUNT)
+
+    @unittest.skipUnless(Image, "Pillow required to sample the arrow silhouette")
+    def test_new_arrow_tips_face_up_with_transparent_margins(self):
+        for path in NAV.glob("quest-*.tga"):
+            if path.stem.removeprefix("quest-") in ORIGINALS:
+                continue
+            with self.subTest(asset=path.name), Image.open(path) as asset:
+                alpha = asset.getchannel("A")
+                left, top, right, bottom = alpha.getbbox()
+                self.assertGreater(min(left, top, asset.width-right, asset.height-bottom), 0)
+                # Ignore nearly transparent antialiasing when locating the tip.
+                mask = alpha.point(lambda value: 255 if value >= 100 else 0)
+                left, top, right, bottom = mask.getbbox()
+                self.assertGreater(bottom-top, asset.height / 2)
+                tip = mask.crop((0, top, asset.width, top+1)).getbbox()
+                self.assertLess(tip[2]-tip[0], (right-left) / 3)
+                self.assertAlmostEqual((tip[0]+tip[2]) / 2, asset.width / 2, delta=5)
 
     @unittest.skipUnless(Image, "Pillow required to sample the arrow silhouette")
     def test_visible_art_is_gold_with_a_centred_upward_tip_and_transparent_margins(self):
@@ -187,6 +239,15 @@ class JourneyArrowTests(unittest.TestCase):
         button = picker.styles[3]
         button.scripts.OnClick(button)
         self.assertEqual(hud.arrowTexture.art, ART.replace("direction.tga", "forge.tga"))
+        bearing = hud.arrowTexture.angle
+        for index in range(len(ORIGINALS) + 1, STYLE_COUNT + 1):
+            with self.subTest(index=index):
+                button = picker.styles[index]
+                button.scripts.OnClick(button)
+                self.assertEqual(hud.arrowTexture.art, button.icon.art)
+                lua.execute("tick(); tick()")
+                self.assertEqual(hud.arrowTexture.art, button.icon.art)
+                self.assertAlmostEqual(hud.arrowTexture.angle, bearing)
         old_scale = hud.scale
         picker.larger.scripts.OnClick(picker.larger)
         self.assertAlmostEqual(hud.scale, old_scale * 1.1)

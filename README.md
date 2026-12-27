@@ -6,7 +6,13 @@ RutaXP es un addon en español para WoW Forever que reúne guías de misiones y 
 
 *English: A Spanish-language quest and leveling guide addon for WoW Forever, with navigation, talent tools, duo mode, and a Windows installer and updater.*
 
-RutaXP 1.3.1 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
+RutaXP 1.3.2 incluye los 57 capítulos de leveo de **RutaXP 0.7.36**. El panel de pasos, el selector de rutas, la brújula y el panel de talentos comparten el estilo de Journey. OpenMap, el diario de mazmorras, la guía de talentos y el organizador de inventario se abren desde el mismo addon.
+
+## 35 flechas para la brújula
+
+Haz clic izquierdo en la flecha para abrir el selector. La primera fila conserva los siete diseños originales. Las demás reúnen 28 flechas nuevas. Al pasar el ratón por un diseño verás su nombre. Haz clic para usarlo al instante.
+
+Cada personaje conserva su flecha, el tamaño y la opción de mostrar las distancias.
 
 ## Agro del objetivo en la versión 1.3.1
 
@@ -28,7 +34,7 @@ Con WoW cerrado, abre **Instalador_RutaXP.exe** y pulsa **1**. Los instaladores 
 
 En un PC nuevo, instala WoW Forever en Battle.net, cierra el juego y pulsa **1** en RutaXP. El instalador busca el juego. Si te pide la ubicación, selecciona la carpeta `_forever_` y la instalación continuará en esa misma ventana. La carpeta queda guardada para la próxima actualización. La opción **4** sirve para cambiar de cliente.
 
-La opción 1 comprueba la versión y aplica los cambios incrementales cuando están disponibles. Desde la 1.3.0 puedes actualizar a la 1.3.1 con un parche. Desde el instalador 1.2.26 también comprueba los precios de mercado aunque la suite ya esté al día. La opción 2 verifica y repara la instalación completa.
+La opción 1 comprueba la versión y aplica los cambios incrementales cuando están disponibles. Las versiones 1.3.0 y 1.3.1 pueden pasar directamente a la 1.3.2 con un parche. Desde el instalador 1.2.26 también comprueba los precios de mercado aunque la suite ya esté al día. La opción 2 verifica y repara la instalación completa.
 
 El botón 1 actualiza el addon y descarga el constructor cuando es necesario. El archivo del instalador que tienes en el PC conserva su versión. Las mejoras de verificación del lanzador y recuperación antes de conectar a GitHub están en [Instalador_RutaXP.exe de la última publicación](https://github.com/Dekaz4/RutaXP/releases/latest/download/Instalador_RutaXP.exe).
 
@@ -45,7 +51,7 @@ Con el avance automático activado, RutaXP aprovecha objetivos del diario que qu
 | Abrir el menú del addon | `/rutaxp` |
 | Elegir un capítulo o configurar el seguimiento | Pulsa el título del panel de Journey o escribe `/rutaxp guias` |
 | Mostrar u ocultar el panel de pasos | `/rutaxp guia` |
-| Personalizar la brújula | Haz clic izquierdo sobre la flecha. Elige el diseño y el tamaño, o desmarca **Mostrar distancias**. Se guarda por personaje. |
+| Personalizar la brújula | Haz clic izquierdo sobre la flecha. Pasa el ratón por los 35 diseños para ver sus nombres y pulsa el que quieras usar. Puedes ajustar el tamaño y desmarcar **Mostrar distancias**. Se guarda por personaje. |
 | Mostrar u ocultar la brújula | `/rutaxp flecha` |
 | Elegir el capítulo recomendado para la zona, el nivel y el diario actuales | `/rutaxp zona` |
 | Consultar las opciones del dúo | `/rutaxp herramientas` |
@@ -95,7 +101,7 @@ Desde la raíz del proyecto y con Python 3.10 o posterior, indica la carpeta de 
 
 ```powershell
 python tools/build_personal_suite.py --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
-python tools/verify_personal_suite.py dist/RutaXP-1.3.1-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
+python tools/verify_personal_suite.py dist/RutaXP-1.3.2-personal.zip --addons 'E:\WOW\World of Warcraft\_forever_\Interface\AddOns'
 ```
 
 Los créditos y las licencias se encuentran en [NOTICE.md](NOTICE.md) y en `RutaXP/Licenses`.

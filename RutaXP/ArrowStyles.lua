@@ -3,14 +3,43 @@ local A = {}
 ns.ArrowStyles = A
 
 local media = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Nav\\quest-"
-local styles = {
-    { "direction", "Misión" }, { "gold", "Dorada" }, { "forge", "Forja" },
-    { "leaf", "Hoja" }, { "crystal", "Cristal" }, { "bone", "Hueso" },
-    { "alliance", "Alianza" },
+-- One row per family. SavedVariables uses the key, never the slot in the gallery.
+local rows = {
+    {
+        { "direction", "Misión" }, { "gold", "Dorada" }, { "forge", "Forja" },
+        { "leaf", "Hoja" }, { "crystal", "Cristal" }, { "bone", "Hueso" },
+        { "alliance", "Alianza" },
+    },
+    {
+        { "barb-silver", "Punta de plata" }, { "barb-steel", "Punta de acero" },
+        { "barb-jade", "Punta de jade" }, { "barb-sun", "Punta solar" },
+        { "barb-ice", "Punta de hielo" }, { "barb-bronze", "Punta de bronce" },
+    },
+    {
+        { "leaf-silver", "Hoja de plata" }, { "leaf-steel", "Hoja de acero" },
+        { "leaf-jade", "Hoja de jade" }, { "leaf-sun", "Hoja solar" },
+        { "leaf-ice", "Hoja de hielo" }, { "leaf-bronze", "Hoja de bronce" },
+    },
+    {
+        { "bevel-steel", "Acero azulado" }, { "bevel-jade", "Jade antiguo" },
+        { "bevel-gold", "Filo de oro" }, { "bevel-arcane", "Runa arcana" },
+        { "bevel-emerald", "Esmeralda" }, { "bevel-amber", "Borde ámbar" },
+    },
+    {
+        { "amber", "Ámbar" }, { "halo", "Aro dorado" }, { "pine", "Pino" },
+        { "amethyst", "Amatista" }, { "ruby", "Rubí" },
+    },
+    {
+        { "scarlet", "Escarlata" }, { "clover", "Trébol" }, { "flame", "Llama" },
+        { "spade", "Pica" }, { "frost", "Escarcha" },
+    },
 }
-local textures = {}
-for _, style in ipairs(styles) do
-    textures[style[1]] = media .. style[1] .. ".tga"
+local textures, names = {}, {}
+for _, row in ipairs(rows) do
+    for _, style in ipairs(row) do
+        textures[style[1]] = media .. style[1] .. ".tga"
+        names[style[1]] = style[2]
+    end
 end
 
 local function metres(yards)
@@ -109,16 +138,11 @@ end
 
 local function render(panel)
     local selected = selectedStyle()
-    for i, style in ipairs(styles) do
-        local button = panel.styles[i]
-        local active = style[1] == selected
+    panel.styleName:SetText(names[selected])
+    for _, button in ipairs(panel.styles) do
+        local active = button.key == selected
         ns.StyleJourneyCard(button, active)
         button.check:SetShown(active)
-        if active then
-            button.label:SetTextColor(1, 0.82, 0.16)
-        else
-            button.label:SetTextColor(1, 1, 1)
-        end
     end
     local size = sizePercent()
     panel.percent:SetText(size .. "%")
@@ -134,9 +158,29 @@ function A:Refresh()
     end
 end
 
+local function styleButton(panel, gallery, key)
+    local button = card("Button", gallery)
+    button.key = key
+    button.icon = button:CreateTexture(nil, "ARTWORK")
+    button.icon:SetSize(46, 46)
+    button.icon:SetPoint("CENTER")
+    button.icon:SetTexture(textures[key])
+    button.check = button:CreateTexture(nil, "OVERLAY")
+    button.check:SetSize(16, 16)
+    button.check:SetPoint("TOPRIGHT", -2, -2)
+    button.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    button:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    button:SetScript("OnEnter", function() panel.styleName:SetText(names[key]) end)
+    button:SetScript("OnLeave", function() panel.styleName:SetText(names[selectedStyle()]) end)
+    button:SetScript("OnClick", function() save("style", key) end)
+    return button
+end
+
 local function createPanel()
+    local gridWidth, rowHeight = 420, 56
+    local galleryHeight = 42 + #rows * rowHeight
     local panel = CreateFrame("Frame", "RutaXPArrowStylePanel", UIParent)
-    panel:SetSize(408, 339)
+    panel:SetSize(gridWidth + 32, galleryHeight + 155)
     panel:SetPoint("CENTER")
     panel:SetClampedToScreen(true)
     panel:SetFrameStrata("DIALOG")
@@ -163,31 +207,23 @@ local function createPanel()
     local gallery = card("Frame", panel)
     gallery:SetPoint("TOPLEFT", 8, -56)
     gallery:SetPoint("TOPRIGHT", -4, -56)
-    gallery:SetHeight(184)
-    label(gallery, "Estilo de flecha", "GameFontNormal"):SetPoint("TOPLEFT", 14, -11)
+    gallery:SetHeight(galleryHeight)
+    label(gallery, "Elige tu flecha", "GameFontHighlight"):SetPoint("TOPLEFT", 14, -11)
+    panel.styleName = label(gallery, "", "GameFontNormal")
+    panel.styleName:SetPoint("TOPRIGHT", -14, -11)
     panel.styles = {}
-    for i, style in ipairs(styles) do
-        local key = style[1]
-        local button = card("Button", gallery)
-        button:SetSize(92, 70)
-        button:SetPoint("TOPLEFT", 10 + ((i-1) % 4) * 95, -33 - math.floor((i-1)/4) * 72)
-        button.icon = button:CreateTexture(nil, "ARTWORK")
-        button.icon:SetSize(40, 40)
-        button.icon:SetPoint("TOP", 0, -7)
-        button.icon:SetTexture(textures[key])
-        button.label = label(button, style[2])
-        button.label:SetPoint("BOTTOM", 0, 9)
-        button.check = button:CreateTexture(nil, "OVERLAY")
-        button.check:SetSize(18, 18)
-        button.check:SetPoint("TOPRIGHT", -4, -4)
-        button.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-        button:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-        button:SetScript("OnClick", function() save("style", key) end)
-        panel.styles[i] = button
+    for y, row in ipairs(rows) do
+        local width = gridWidth / #row
+        for x, style in ipairs(row) do
+            local button = styleButton(panel, gallery, style[1])
+            button:SetSize(width - 2, rowHeight - 2)
+            button:SetPoint("TOPLEFT", 11 + (x-1) * width, -33 - (y-1) * rowHeight)
+            panel.styles[#panel.styles+1] = button
+        end
     end
 
     local options = card("Frame", panel)
-    options:SetPoint("TOPLEFT", 8, -244)
+    options:SetPoint("TOPLEFT", 8, -60 - galleryHeight)
     options:SetPoint("BOTTOMRIGHT", -4, 4)
     label(options, "Tamaño de la flecha", "GameFontNormal"):SetPoint("TOPLEFT", 16, -18)
     panel.larger = sizeButton(options, "+", 10)
